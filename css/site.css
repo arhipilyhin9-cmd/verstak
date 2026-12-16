@@ -828,3 +828,31 @@ h2,.final h2{text-transform:none;letter-spacing:-.008em;font-size:clamp(28px,3.5
 .feat-meta .oc-price{margin:0}
 .feat-meta .oc-acts{margin:0}
 @media (max-width:1000px){.feat-shot .ph{width:28%;right:5%}.feat-meta{margin-top:34px}}
+
+/* ================= v3 part 3: workshop miniatures ================= */
+.toys-canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:3}
+.toy{pointer-events:none}
+.jstage .toy-join{position:absolute;left:-4%;bottom:0;width:60%;height:52%;z-index:1}
+.jstage .jtoggle{left:auto;right:6%;bottom:-4px;transform:translateX(0)}
+.jstage .phone{z-index:2}
+.feat-head{grid-template-columns:minmax(0,1fr) 240px minmax(0,.85fr);align-items:end}
+.feat-head .toy-cabinet{height:200px;align-self:end;margin-bottom:-24px}
+.feat-tag{margin-bottom:14px}
+@media (max-width:1000px){
+  .jstage .toy-join{left:0;width:56%;height:36%;bottom:4%}
+  .jstage .jtoggle{right:auto;left:0;bottom:-6px}
+  .feat-head{grid-template-columns:minmax(0,1fr);gap:12px}
+  .feat-head .toy-cabinet{width:150px;height:130px;justify-self:end;margin:-10px 0 -20px}
+}
+.jstage .toy-join{left:-6%;top:8%;bottom:auto;width:66%;height:80%}
+@media (max-width:1000px){.jstage .toy-join{left:0;top:auto;bottom:6%;width:56%;height:40%}}
+.bench .toy-clamp{position:absolute;left:.5%;bottom:2%;width:150px;height:160px;z-index:5}
+.toy-ruler{height:110px;margin:-30px 0 4px}
+.final .wrap{position:relative}
+.final .toy-plane{position:absolute;right:0;top:-10px;width:48%;height:300px}
+@media (max-width:1000px){
+  .bench .toy-clamp{width:76px;height:76px;right:0;bottom:0}
+  .toy-ruler{height:56px;margin:-8px 0 4px}
+  .final .toy-plane{width:46%;height:120px;top:-40px}
+}
+@media (max-width:1000px){.demo-sec h2,#demo-h{font-size:clamp(24px,6.4vw,32px);hyphens:manual;overflow-wrap:normal}}

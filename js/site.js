@@ -1,3 +1,4 @@
+const TOYS_SRC = document.currentScript && document.currentScript.src;
 (() => {
   const D = window.VERSTAK || {};
   const $ = (s, r = document) => r.querySelector(s);
@@ -314,6 +315,8 @@
     placeJoin(true);
     $$('.jtoggle button', js).forEach((b, i) => b.setAttribute('aria-pressed', i === 0));
     $$('[data-join-cap]').forEach(el => el.textContent = J.cap);
+    const toy = $('[data-toy=join]', js); if (toy && toy.dataset.niche !== n) { toy.dataset.niche = n; }
+    if (js.dataset.played && !reduce) { clearTimeout(js._t); js._t = setTimeout(() => { const r = js.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) $$('.jtoggle button', js)[1].click(); }, 650); }
   }
   function placeJoin(raw) {
     if (!js || !js.dataset.box) return;
@@ -334,7 +337,7 @@
   if (js) {
     $$('.jtoggle button', js).forEach((b, i) => b.addEventListener('click', () => {
       $$('.jtoggle button', js).forEach((x, j) => x.setAttribute('aria-pressed', i === j));
-      if (i === 1 && js.classList.contains('raw') && !reduce) { js.classList.add('guides'); setTimeout(() => js.classList.remove('guides'), 1300); }
+      if (i === 1 && js.classList.contains('raw') && !reduce) { js.classList.add('guides'); setTimeout(() => js.classList.remove('guides'), 1300); const toy = $('[data-toy=join]', js); toy && toy.dispatchEvent(new CustomEvent('toy-replay')); }
       js.classList.toggle('raw', i === 0); placeJoin(i === 0);
     }));
     $$('.jniche .chip').forEach(c => c.addEventListener('click', () => setNiche(c.dataset.n)));
@@ -342,7 +345,7 @@
     // play once when it comes into view
     if (!reduce && 'IntersectionObserver' in window) {
       const io = new IntersectionObserver(es => es.forEach(e => {
-        if (e.isIntersecting) { io.disconnect(); setTimeout(() => { $$('.jtoggle button', js)[1].click(); }, 900); }
+        if (e.isIntersecting) { io.disconnect(); setTimeout(() => { js.dataset.played = '1'; $$('.jtoggle button', js)[1].click(); }, 900); }
       }), { threshold: 0.6 });
       io.observe(js);
     }
@@ -567,6 +570,23 @@
       }), { threshold: [0, .6] });
       io.observe(box);
     });
+  }
+
+
+  // ---------- v3 part 3: workshop miniatures (three.js) load when the first one gets near ----------
+  {
+    const anchors = $$('[data-toy]');
+    const src = (TOYS_SRC || '').replace(/site\.js(\?.*)?$/, 'toys.js');
+    const gl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+    if (anchors.length && src && gl && !reduce && 'IntersectionObserver' in window) {
+      let loaded = false;
+      const go = () => { if (loaded) return; loaded = true; io.disconnect(); const s = document.createElement('script'); s.src = src; s.async = true; document.body.appendChild(s); };
+      // three.js arrives only after the first scroll, so the first screen keeps its weight
+      const io = { disconnect() { removeEventListener('scroll', onS); } };
+      const onS = () => (window.requestIdleCallback || setTimeout)(go, { timeout: 400 });
+      addEventListener('scroll', onS, { passive: true, once: true });
+      if (scrollY > 40) onS();
+    }
   }
 
   // ---------- start ----------
