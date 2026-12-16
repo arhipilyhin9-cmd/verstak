@@ -131,6 +131,31 @@
       }
     }
   }
+  // v3: glint across the raised screen (only on a real change, never a series) + orange trace pointer -> work
+  let lastGlint = 0, traceT = null;
+  function benchGlint() {
+    const now = performance.now(); if (now - lastGlint < 650) return; lastGlint = now;
+    $$('.slot', bench).forEach(s => { s.classList.remove('glint'); if (!$('.glint', s)) { const g = document.createElement('span'); g.className = 'glint'; $('.dev', s).appendChild(g); } });
+    setTimeout(() => { const up = $('.slot.up', bench); if (up) { void up.offsetWidth; up.classList.add('glint'); } }, 30);
+  }
+  function benchTrace() {
+    const wrap = bench.closest('.wrap'), ptr = ruler && $('.ptr', ruler); if (!wrap || !ptr || mobile()) return;
+    clearTimeout(traceT);
+    traceT = setTimeout(() => {
+      const up = $('.slot.up .dev', bench); if (!up) return;
+      let svg = $('svg.trace', wrap);
+      if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'trace'); svg.setAttribute('aria-hidden', 'true'); svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path')); wrap.appendChild(svg); }
+      const W = wrap.getBoundingClientRect(), Pr = ptr.getBoundingClientRect(), U = up.getBoundingClientRect(), Sf = $('.surface', bench).getBoundingClientRect();
+      const x0 = Pr.left - W.left, y0 = Pr.top - W.top + 30;
+      const yS = Sf.top - W.top + 14;
+      const x1 = U.left - W.left + U.width / 2, y1 = U.top - W.top + 6;
+      const path = $('path', svg);
+      const d = `M${x0},${y0} L${x0},${yS} Q${x0},${yS + 18} ${x0 + Math.sign(x1 - x0) * 18},${yS + 18} L${x1 - Math.sign(x1 - x0) * 18},${yS + 18} Q${x1},${yS + 18} ${x1},${Math.min(y1, yS + 36)}`;
+      path.setAttribute('d', d);
+      const len = path.getTotalLength(); path.style.strokeDasharray = len; path.style.setProperty('--len', len);
+      path.classList.remove('go'); void path.getBoundingClientRect(); path.classList.add('go');
+    }, 420);
+  }
   function setNiche(n, opts = {}) {
     if (!NICHES.includes(n)) return;
     niche = n;
@@ -145,6 +170,8 @@
       const tr = $('.track', ruler); if (tr) { tr.setAttribute('aria-valuenow', i); tr.setAttribute('aria-valuetext', bt.textContent); }
     }
     layoutBench(i, opts.first);
+    if (!opts.first && !reduce && bench) { benchGlint(); benchTrace(); }
+    if (typeof stagePlay === 'function') stagePlay(n);
     const L = D.leads && D.leads[n];
     if (L) {
       $$('[data-cap]').forEach(el => {
@@ -206,6 +233,42 @@
       else if (e.key === 'Home') k = 0; else if (e.key === 'End') k = 3; else return;
       e.preventDefault(); touched = true; if (k !== i) goNiche(k);
     });
+    // v3: mouse wheel / trackpad over the ruler switches the trade. Wheel notch = one step,
+    // trackpad gesture = one step, at the first/last trade the page scrolls as usual. Ctrl+wheel untouched.
+    if (!fixed) {
+      let acc = 0, lastDir = 0, lastStep = 0, gesture = false, idle = null;
+      let hintEl = null, hintSeen = false;
+      try { hintSeen = localStorage.getItem('vr-wheel-hint') === '1'; } catch (e) {}
+      const hideHint = () => { if (hintEl) { hintEl.classList.remove('on'); } if (!hintSeen) { hintSeen = true; try { localStorage.setItem('vr-wheel-hint', '1'); } catch (e) {} } };
+      ruler.addEventListener('pointerenter', (e) => {
+        if (hintSeen || e.pointerType !== 'mouse' || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+        if (!hintEl) { hintEl = document.createElement('div'); hintEl.className = 'wheel-hint'; hintEl.setAttribute('aria-hidden', 'true'); hintEl.textContent = 'Листайте колесом или выберите направление'; ruler.appendChild(hintEl); }
+        requestAnimationFrame(() => hintEl.classList.add('on'));
+      });
+      ruler.addEventListener('pointerleave', () => { if (hintEl) hintEl.classList.remove('on'); });
+      ruler.addEventListener('pointerdown', hideHint);
+      ruler.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.metaKey || drag) return;
+        const raw = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+        const d = raw * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+        if (!d) return;
+        const dir = d > 0 ? 1 : -1;
+        const i = NICHES.indexOf(niche), k = i + dir;
+        const now = performance.now();
+        const notch = Math.abs(d) >= 50 && Number.isInteger(raw);
+        clearTimeout(idle); idle = setTimeout(() => { gesture = false; acc = 0; }, notch ? 60 : 220);
+        if (gesture) { e.preventDefault(); return; } // swallow trackpad inertia after a step
+        if (k < 0 || k > 3) { acc = 0; return; } // edge: page scrolls
+        e.preventDefault();
+        if (dir !== lastDir) acc = 0; lastDir = dir;
+        if (notch) {
+          if (now - lastStep < 140) return;
+        } else {
+          acc += Math.abs(d); if (acc < 60) return; acc = 0; gesture = true;
+        }
+        lastStep = now; touched = true; hideHint(); goNiche(k);
+      }, { passive: false });
+    }
     // invite to drag: the pointer nudges once, if nobody touched the ruler yet
     if (!reduce && 'IntersectionObserver' in window) {
       const io = new IntersectionObserver(es => es.forEach(en => {
@@ -259,6 +322,8 @@
     const sr = scr.getBoundingClientRect(), st = js.getBoundingClientRect();
     const target = { x: sr.left - st.left + box.x * sr.width, y: sr.top - st.top + box.y * sr.height, w: box.w * sr.width, h: box.h * sr.height };
     ph.style.left = target.x + 'px'; ph.style.top = target.y + 'px'; ph.style.width = target.w + 'px'; ph.style.height = target.h + 'px';
+    let g = $('.jguide', js); if (!g) { g = document.createElement('span'); g.className = 'jguide'; g.setAttribute('aria-hidden', 'true'); js.appendChild(g); }
+    Object.assign(g.style, { left: target.x + 'px', top: target.y + 'px', width: target.w + 'px', height: target.h + 'px' });
     if (raw) {
       const maxW = st.width * (mobile() ? 0.5 : 0.42), maxH = st.height * (mobile() ? 0.48 : 0.6);
       const sx = Math.min(maxW / target.w, maxH / target.h), tx = -target.x, ty = st.height * (mobile() ? 0.06 : 0.12) - target.y;
@@ -269,6 +334,7 @@
   if (js) {
     $$('.jtoggle button', js).forEach((b, i) => b.addEventListener('click', () => {
       $$('.jtoggle button', js).forEach((x, j) => x.setAttribute('aria-pressed', i === j));
+      if (i === 1 && js.classList.contains('raw') && !reduce) { js.classList.add('guides'); setTimeout(() => js.classList.remove('guides'), 1300); }
       js.classList.toggle('raw', i === 0); placeJoin(i === 0);
     }));
     $$('.jniche .chip').forEach(c => c.addEventListener('click', () => setNiche(c.dataset.n)));
@@ -418,6 +484,89 @@
       }
       if (T.free && T.free[explicit]) $$('[data-free]').forEach(p => { p.textContent = T.free[explicit]; });
     }
+  }
+
+
+  // ---------- v3: stage - the chosen trade in action, as a continuation of the showcase ----------
+  var stagePlay = null;
+  {
+    const stage = $('[data-stage]');
+    if (stage && D.demo && Object.keys(D.demo).length) {
+      const img = $('[data-stage-img]', stage), say = $('[data-stage-say]', stage), list = $('[data-stage-steps]', stage);
+      const msg = $('[data-stage-msg]', stage), bubble = $('[data-stage-bubble]', stage), how = $('[data-stage-how]', stage);
+      const kk = $('[data-stage-k]', stage), href = $('[data-stage-href]', stage), focus = $('[data-stage-focus]', stage), tog = $('[data-stage-toggle]', stage);
+      const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const loaded = new Set();
+      const load = (src) => new Promise(res => { if (loaded.has(src)) return res(); const im = new Image(); im.decoding = 'async'; im.onload = im.onerror = () => { loaded.add(src); res(); }; im.src = src; });
+      let cur = null, idx = 0, timer = null, playing = false, visible = false, near = false; const played = {};
+      const label = (t) => { tog.textContent = t; };
+      const show = async (i) => {
+        const S = D.demo[cur]; if (!S) return; i = Math.max(0, Math.min(S.steps.length - 1, i)); idx = i;
+        const st = S.steps[i]; await load(st.src); if (D.demo[cur] !== S || idx !== i) return;
+        if (img.getAttribute('src') !== st.src) { img.src = st.src; if (!reduce) img.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); }
+        img.alt = st.cap; img.height = st.h;
+        say.textContent = S.say[Math.min(i, S.say.length - 1)];
+        $$('li', list).forEach((li, j) => { li.classList.toggle('on', j === i); li.classList.toggle('done', j < i); });
+        if (st.focus) { const [x, y, w, h] = st.focus; Object.assign(focus.style, { left: (x * 100 - 1.5) + '%', top: (y * 100 - .6) + '%', width: (w * 100 + 3) + '%', height: (h * 100 + 1.2) + '%' }); focus.classList.remove('on'); void focus.offsetWidth; focus.classList.add('on'); }
+        else focus.classList.remove('on');
+        const last = i === S.steps.length - 1; msg.hidden = !last;
+        if (last) { bubble.textContent = S.msg; bubble.hidden = !S.msg; bubble.previousElementSibling.hidden = !S.msg; how.textContent = S.how; }
+        if (S.steps[i + 1]) load(S.steps[i + 1].src);
+      };
+      const stop = (t) => { clearTimeout(timer); playing = false; if (t) label(t); };
+      const play = (from = 0) => {
+        const S = D.demo[cur]; if (!S) return; clearTimeout(timer); playing = true; label('Пауза');
+        const step = (i) => { show(i); if (i < S.steps.length - 1) timer = setTimeout(() => step(i + 1), 2100); else { playing = false; played[cur] = true; label('Ещё раз'); } };
+        step(from);
+      };
+      stagePlay = (n) => {
+        const S = D.demo[n]; stage.hidden = !S; if (!S || cur === n) return;
+        stop(); cur = n; idx = 0;
+        kk.textContent = S.k; href.href = S.href; if (typeof keepFrom === 'function') keepFrom(href);
+        list.innerHTML = S.steps.map((s, i) => `<li><button type="button" data-step="${i}"><span>${escH(s.cap)}</span></button></li>`).join('');
+        if (near) show(0); else { say.textContent = S.say[0]; msg.hidden = true; }
+        if (visible && !reduce && !played[n]) play(0); else label(played[n] ? 'Ещё раз' : 'Смотреть');
+      };
+      list.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (!b) return; stop('Смотреть'); show(+b.dataset.step); });
+      tog.addEventListener('click', () => { if (playing) stop('Продолжить'); else play(idx >= D.demo[cur].steps.length - 1 ? 0 : idx); });
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting && !near) { near = true; show(idx); } }), { rootMargin: '150px 0px' }).observe(stage);
+        new IntersectionObserver(es => es.forEach(en => {
+          visible = en.intersectionRatio >= .45;
+          if (visible && !played[cur] && !playing && !reduce) play(idx);
+          if (!visible && playing) stop('Продолжить');
+        }), { threshold: [0, .45] }).observe(stage);
+      } else { near = true; }
+      // scroll link: the bench steps back into shadow while the stage comes up (transform/opacity only)
+      if (bench && !reduce) {
+        let raf = 0;
+        const upd = () => { raf = 0; const r = stage.getBoundingClientRect(), vh = innerHeight; const p = Math.min(1, Math.max(0, (vh - r.top) / (vh * .75))); bench.style.setProperty('--dim', p.toFixed(3)); stage.style.setProperty('--sp', p.toFixed(3)); };
+        addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(upd); }, { passive: true }); upd();
+      }
+    }
+  }
+
+
+  // ---------- v3: selective reveal of big media (once), 3D turn of the project next to the review ----------
+  if (!reduce && 'IntersectionObserver' in window) {
+    const els = $$('.oc-shot, .ex-row .work .shot, .cs-fn .crop, .cs-first img, .cs-mob .frames, .rev-proj .rp-img').filter(el => el.getBoundingClientRect().top > innerHeight * .9);
+    els.forEach((el, i) => { el.classList.add('rv-pre'); el.style.setProperty('--rvd', (i % 2 ? 90 : 0) + 'ms'); });
+    const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('rv-on'); io.unobserve(en.target); } }), { threshold: .12 });
+    els.forEach(el => io.observe(el));
+  }
+  if (!reduce && D.rot && D.rot.length > 2 && 'IntersectionObserver' in window) {
+    $$('[data-rot]').forEach(box => {
+      const img = $('img', box); if (!img) return; let done = false;
+      const io = new IntersectionObserver(es => es.forEach(en => {
+        if (!en.isIntersecting || en.intersectionRatio < .6 || done) return; done = true; io.disconnect();
+        const frames = D.rot.map(src => { const im = new Image(); im.decoding = 'async'; im.src = src; return im; });
+        Promise.all(frames.map(im => im.decode ? im.decode().catch(() => {}) : null)).then(() => {
+          const orig = img.src; let k = 0; const tick = () => { img.src = frames[k].src; k++; if (k < frames.length) setTimeout(tick, k < frames.length - 3 ? 120 : 190); else setTimeout(() => { img.src = orig; img.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' }); }, 1400); };
+          setTimeout(tick, 250);
+        });
+      }), { threshold: [0, .6] });
+      io.observe(box);
+    });
   }
 
   // ---------- start ----------
