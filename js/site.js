@@ -8,18 +8,23 @@
   const SERVICE_NICHE = { fary: 'avto', detailing: 'avto', pdr: 'avto', avtozvuk: 'avto', rul: 'avto', kuhni: 'mebel', catalog: 'cvety', pamyatniki: 'pamyatniki' };
   const qs = new URLSearchParams(location.search);
 
+  // ---------- niche URL parameter ----------
+  const urlNiche = qs.get('niche') || qs.get('n');
+
   // ---------- state: url > page > session ----------
   let niche = document.body.dataset.niche || null;
   const svc = qs.get('service');
-  if (!niche && qs.get('n') && NICHES.includes(qs.get('n'))) niche = qs.get('n');
+  if (!niche && NICHES.includes(urlNiche)) niche = urlNiche;
   if (!niche && svc && SERVICE_NICHE[svc]) niche = SERVICE_NICHE[svc];
   if (!niche) { try { niche = sessionStorage.getItem('vr-niche'); } catch (e) {} }
   if (!NICHES.includes(niche)) niche = D.def || 'cvety';
   const fixed = !!document.body.dataset.niche;
 
   // ---------- from= : channel order ----------
-  const from = (qs.get('from') || (() => { try { return sessionStorage.getItem('vr-from'); } catch (e) { return null; } })() || '').toLowerCase();
-  if (qs.get('from')) { try { sessionStorage.setItem('vr-from', from); } catch (e) {} }
+  const urlFrom = qs.get('from');
+  const fromParam = urlFrom || (() => { try { return sessionStorage.getItem('vr-from'); } catch (e) { return null; } })() || '';
+  const from = fromParam.toLowerCase();
+  if (urlFrom) { try { sessionStorage.setItem('vr-from', fromParam); } catch (e) {} }
   const chMap = { vk: 'vk', tg: 'tg', telegram: 'tg', max: 'max', avito: 'avito' };
   const firstCh = chMap[from];
   $$('.ch').forEach(box => {
@@ -31,6 +36,40 @@
     else if (btns[0]) btns[0].classList.add('first');
     if (firstCh === 'avito') box.closest('section')?.querySelector('.avito-note')?.removeAttribute('hidden');
   });
+
+  // ---------- keep from on internal links ----------
+  const keepFrom = a => {
+    if (!fromParam) return;
+    const href = a.getAttribute('href')?.trim();
+    if (!href || /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(href) || a.origin !== location.origin) return;
+    const [, path, query = '', hash = ''] = href.match(/^([^?#]*)(\?[^#]*)?(#[\s\S]*)?$/);
+    if (new URLSearchParams(query).has('from')) return;
+    a.setAttribute('href', path + (query.length > 1 ? query + '&' : '?') + 'from=' + encodeURIComponent(fromParam) + hash);
+  };
+
+  // ---------- screenshot lightbox ----------
+  let lb, lbImg, lbOpener;
+  $$('button[data-lightbox]').forEach(b => b.addEventListener('click', () => {
+    if (!lb) {
+      lb = document.createElement('dialog');
+      lb.className = 'lb';
+      lb.innerHTML = '<button class="lb-x" type="button" aria-label="Закрыть">×</button><img alt="">';
+      lbImg = $('img', lb);
+      $('.lb-x', lb).addEventListener('click', () => lb.close());
+      lb.addEventListener('click', e => { if (e.target === lb) lb.close(); });
+      lb.addEventListener('close', () => {
+        document.body.classList.remove('lb-open');
+        lbOpener.focus();
+      });
+      document.body.append(lb);
+    }
+    if (lb.open) return;
+    lbOpener = b;
+    lbImg.alt = b.dataset.alt || '';
+    lbImg.src = b.dataset.src;
+    lb.showModal();
+    document.body.classList.add('lb-open');
+  }));
 
   // ---------- toast + copy message ----------
   const toast = $('.toast');
@@ -108,7 +147,11 @@
     layoutBench(i, opts.first);
     const L = D.leads && D.leads[n];
     if (L) {
-      $$('[data-cap]').forEach(el => { const k = el.dataset.cap; if (k === 'href') el.href = L.href; else el.textContent = L[k]; });
+      $$('[data-cap]').forEach(el => {
+        const k = el.dataset.cap;
+        if (k === 'href') { el.href = L.href; keepFrom(el); }
+        else el.textContent = L[k];
+      });
     }
     $$('[data-niche-block]').forEach(b => b.hidden = b.dataset.nicheBlock !== n);
     $$('[data-niche-text]').forEach(el => { const t = D.text && D.text[el.dataset.nicheText]; if (t) el.textContent = t[n]; });
@@ -123,7 +166,7 @@
     syncMsg();
   }
   const goNiche = (i) => {
-    if (fixed && NICHES[i] !== niche && D.pages) { location.href = D.pages[NICHES[i]] + (from ? '?from=' + encodeURIComponent(from) : ''); return; }
+    if (fixed && NICHES[i] !== niche && D.pages) { location.href = D.pages[NICHES[i]] + (fromParam ? '?from=' + encodeURIComponent(fromParam) : ''); return; }
     setNiche(NICHES[i]);
   };
   let touched = false;
@@ -272,11 +315,13 @@
   // ---------- price configurator ----------
   $$('[data-cfg]').forEach(box => {
     const list = $('.cfg-list', box), once = $('[data-out-once]', box), mrow = $('[data-mrow]', box), mon = $('[data-out-month]', box), pay = $('[data-out-pay]', box);
+    if (!list || !once || !mrow || !mon || !pay) return;
     const fmt = v => v.toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
     const anim = el => { if (reduce) return; el.animate([{ transform: 'translateY(6px)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.15,1)' }); };
     let text = '';
     const calc = () => {
       const base = $('input[name=base]:checked', box);
+      if (!base) return;
       const picked = $$('input[type=checkbox]:checked', box);
       let lo = +base.dataset.min, hi = +base.dataset.max, m = 0, open = !+base.dataset.max || picked.some(c => c.dataset.from === '1');
       const lines = [base.dataset.name];
@@ -289,17 +334,45 @@
       text = 'Здравствуйте! Посмотрел сайт Верстака. Хочу обсудить вариант: ' + lines.join(', ') + '. Предварительно ' + o + (m ? ' и ' + mon.textContent + ' в месяц' : '') + '.';
     };
     box.addEventListener('change', calc); calc();
-    $('[data-cfg-go]', box).addEventListener('click', () => {
+    $('[data-cfg-go]', box)?.addEventListener('click', () => {
       document.body.dataset.msg = text; syncMsg();
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => say('Вариант скопирован, выберите, куда написать'), () => {});
       const t = $('#svyaz'); if (t) t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
     });
   });
 
+  // ---------- configurator carry-over ----------
+  $$('[data-cfg][data-compact]').forEach(box => {
+    const link = $('a[data-cfg-full]', box);
+    if (!link) return;
+    const update = () => {
+      const base = $('input[type=radio][name=base]:checked', box);
+      if (!base) return;
+      const add = $$('input[type=checkbox]:checked', box).map(c => c.value);
+      const [, path, query = '', hash = ''] = link.getAttribute('href').match(/^([^?#]*)(\?[^#]*)?(#[\s\S]*)?$/);
+      const params = new URLSearchParams(query);
+      params.set('base', base.value);
+      params.set('add', add.join(','));
+      link.setAttribute('href', path + '?' + params + hash);
+    };
+    $$('input', box).forEach(input => input.addEventListener('change', update));
+    update();
+  });
+  const cfgBase = qs.get('base'), cfgAdd = qs.get('add');
+  if (cfgBase !== null || cfgAdd !== null) {
+    const add = (cfgAdd || '').split(',').filter(Boolean);
+    $$('[data-cfg]:not([data-compact])').forEach(box => {
+      const base = $$('input[type=radio][name=base]', box).find(input => input.value === cfgBase);
+      if (base) base.checked = true;
+      if (cfgAdd !== null) $$('input[type=checkbox]', box).forEach(input => input.checked = add.includes(input.value));
+      $$('input', box).forEach(input => input.dispatchEvent(new Event('change', { bubbles: true })));
+    });
+  }
+
   // ---------- works filter on /raboty/ ----------
   $$('[data-filter]').forEach(box => {
     const list = $(box.dataset.filter);
-    const state = { n: qs.get('n') || 'all', t: 'all' };
+    const state = { n: NICHES.includes(urlNiche) ? urlNiche : 'all', t: 'all' };
     if (svc && SERVICE_NICHE[svc]) state.n = SERVICE_NICHE[svc];
     const apply = () => {
       const first = new Map($$('[data-n]', list).map(el => [el, el.getBoundingClientRect()]));
@@ -319,9 +392,38 @@
     if (mobile() && bs[1]) bs[1].click();
   });
 
+
+  // ---------- v3: /proekty/ personalisation + examples tabs ----------
+  {
+    const qn = qs.get('niche') || qs.get('n');
+    let sess = null; try { sess = sessionStorage.getItem('vr-niche'); } catch (e) {}
+    const explicit = NICHES.includes(qn) ? qn : (NICHES.includes(sess) ? sess : null);
+    const T = (D.text || {});
+    const showEx = (n) => {
+      $$('[data-ex]').forEach(b => { b.hidden = b.dataset.ex !== n; });
+      $$('[data-ex-btn]').forEach(b => b.setAttribute('aria-pressed', b.dataset.exBtn === n));
+    };
+    $$('[data-ex-btn]').forEach(b => b.addEventListener('click', () => showEx(b.dataset.exBtn)));
+    if (explicit) {
+      showEx(explicit);
+      // own niche first among orders (stable order otherwise)
+      $$('[data-orders]').forEach(box => {
+        const mine = $$(':scope > [data-n]', box).filter(el => el.dataset.n === explicit);
+        mine.reverse().forEach(el => box.prepend(el));
+      });
+      const j = $('[data-jump]');
+      if (j && explicit !== 'pamyatniki' && T.jump && T.jump[explicit]) {
+        const a = $('[data-jump-a]', j); a.textContent = T.jump[explicit] + ' ↓'; j.hidden = false;
+        if (!$$('[data-orders] > [data-n]').some(el => el.dataset.n === explicit)) a.setAttribute('href', '#primery');
+      }
+      if (T.free && T.free[explicit]) $$('[data-free]').forEach(p => { p.textContent = T.free[explicit]; });
+    }
+  }
+
   // ---------- start ----------
   const mark = $('.top .mark');
   setNiche(niche, { first: true });
+  if (fromParam) $$('a[href]').forEach(keepFrom);
   if (bench && !reduce) {
     // assembly: everything lies on the bench, then the chosen site stands up
     $$('.slot', bench).forEach(s => s.classList.remove('up'));
