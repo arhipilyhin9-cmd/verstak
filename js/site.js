@@ -549,7 +549,7 @@
 
   // ---------- v3: selective reveal of big media (once), 3D turn of the project next to the review ----------
   if (!reduce && 'IntersectionObserver' in window) {
-    const els = $$('.oc-shot, .ex-row .work .shot, .cs-fn .crop, .cs-first img, .cs-mob .frames, .rev-proj .rp-img').filter(el => el.getBoundingClientRect().top > innerHeight * .9);
+    const els = $$('.oc-shot, .feat-shot, .ex-row .work .shot, .cs-fn .crop, .cs-first img, .cs-mob .frames, .rev-proj .rp-img').filter(el => el.getBoundingClientRect().top > innerHeight * .9);
     els.forEach((el, i) => { el.classList.add('rv-pre'); el.style.setProperty('--rvd', (i % 2 ? 90 : 0) + 'ms'); });
     const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('rv-on'); io.unobserve(en.target); } }), { threshold: .12 });
     els.forEach(el => io.observe(el));
