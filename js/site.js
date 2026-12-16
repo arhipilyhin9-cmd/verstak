@@ -14,7 +14,7 @@
   if (!niche && qs.get('n') && NICHES.includes(qs.get('n'))) niche = qs.get('n');
   if (!niche && svc && SERVICE_NICHE[svc]) niche = SERVICE_NICHE[svc];
   if (!niche) { try { niche = sessionStorage.getItem('vr-niche'); } catch (e) {} }
-  if (!NICHES.includes(niche)) niche = 'avto';
+  if (!NICHES.includes(niche)) niche = D.def || 'cvety';
   const fixed = !!document.body.dataset.niche;
 
   // ---------- from= : channel order ----------
@@ -102,7 +102,8 @@
       $$('.tabs button', ruler).forEach((b, j) => b.setAttribute('aria-pressed', j === i));
       const bt = $$('.tabs button', ruler)[i];
       const cx = mobile() ? (bt.getBoundingClientRect().left - ruler.getBoundingClientRect().left + bt.offsetWidth / 2) : (P[i] / 100) * ruler.clientWidth;
-      $('.ptr', ruler).style.transform = `translateX(${cx}px)`;
+      if (!opts.keepPtr) $('.ptr', ruler).style.transform = `translateX(${cx}px)`;
+      const tr = $('.track', ruler); if (tr) { tr.setAttribute('aria-valuenow', i); tr.setAttribute('aria-valuetext', bt.textContent); }
     }
     layoutBench(i, opts.first);
     const L = D.leads && D.leads[n];
@@ -121,12 +122,65 @@
     $$('.jniche .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.n === n));
     syncMsg();
   }
+  const goNiche = (i) => {
+    if (fixed && NICHES[i] !== niche && D.pages) { location.href = D.pages[NICHES[i]] + (from ? '?from=' + encodeURIComponent(from) : ''); return; }
+    setNiche(NICHES[i]);
+  };
+  let touched = false;
   if (ruler) {
-    $$('.tabs button', ruler).forEach((b, i) => b.addEventListener('click', () => {
-      if (fixed && NICHES[i] !== niche && D.pages) { location.href = D.pages[NICHES[i]] + (from ? '?from=' + encodeURIComponent(from) : ''); return; }
-      setNiche(NICHES[i]);
-    }));
-    $$('.tabs button', ruler).forEach((b, i) => b.style.left = P[i] + '%');
+    const tabs = $$('.tabs button', ruler), track = $('.track', ruler), ptr = $('.ptr', ruler), ghost = $('.ghost', ruler);
+    tabs.forEach((b, i) => { b.style.left = P[i] + '%'; b.addEventListener('click', () => { touched = true; goNiche(i); }); });
+    const centers = () => tabs.map((b, i) => mobile() ? (b.getBoundingClientRect().left - ruler.getBoundingClientRect().left + b.offsetWidth / 2) : (P[i] / 100) * ruler.clientWidth);
+    const nearest = (x) => { const c = centers(); let k = 0; c.forEach((v, j) => { if (Math.abs(v - x) < Math.abs(c[k] - x)) k = j; }); return k; };
+    const xOf = (e) => Math.min(Math.max(e.clientX - ruler.getBoundingClientRect().left, 0), ruler.clientWidth);
+    let drag = null;
+    const start = (e) => {
+      if (e.button > 0) return;
+      touched = true; drag = { id: e.pointerId, x0: e.clientX, moved: false, i: NICHES.indexOf(niche) };
+      ruler.classList.add('dragging'); (e.target.setPointerCapture ? e.target : ruler).setPointerCapture(e.pointerId);
+      move(e);
+    };
+    const move = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (Math.abs(e.clientX - drag.x0) > 4) drag.moved = true;
+      const x = xOf(e); ptr.style.transform = `translateX(${x}px)`;
+      const k = nearest(x);
+      tabs.forEach((b, j) => b.classList.toggle('near', j === k));
+      if (k !== drag.i) { drag.i = k; if (!fixed) setNiche(NICHES[k], { keepPtr: true }); }
+    };
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const k = drag.i; drag = null; ruler.classList.remove('dragging'); tabs.forEach(b => b.classList.remove('near'));
+      goNiche(k); if (!fixed || NICHES[k] === niche) setNiche(NICHES[k]);
+    };
+    [track, ptr].forEach(el => { el.addEventListener('pointerdown', start); el.addEventListener('pointermove', move); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); });
+    track.addEventListener('pointermove', (e) => { if (drag || e.pointerType !== 'mouse') return; const x = xOf(e); ghost.style.transform = `translateX(${x}px)`; ruler.classList.add('hovering'); const k = nearest(x); tabs.forEach((b, j) => b.classList.toggle('near', j === k)); });
+    track.addEventListener('pointerleave', () => { ruler.classList.remove('hovering'); if (!drag) tabs.forEach(b => b.classList.remove('near')); });
+    track.addEventListener('keydown', (e) => {
+      const i = NICHES.indexOf(niche); let k = i;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') k = Math.min(3, i + 1);
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') k = Math.max(0, i - 1);
+      else if (e.key === 'Home') k = 0; else if (e.key === 'End') k = 3; else return;
+      e.preventDefault(); touched = true; if (k !== i) goNiche(k);
+    });
+    // invite to drag: the pointer nudges once, if nobody touched the ruler yet
+    if (!reduce && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => es.forEach(en => {
+        if (!en.isIntersecting) return; io.disconnect();
+        setTimeout(() => { if (touched) return; const k = $('.knob', ptr); k && k.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(22px)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(12px)' }, { transform: 'translateX(0)' }], { duration: 1400, easing: 'cubic-bezier(.4,0,.2,1)' }); ruler.classList.add('hint'); setTimeout(() => ruler.classList.remove('hint'), 2600); }, 1600);
+      }), { threshold: 0.9 });
+      io.observe(ruler);
+    }
+  }
+  // lying screens are clickable, swipe on the bench switches the trade
+  if (bench) {
+    $$('.slot', bench).forEach((s, i) => s.addEventListener('click', () => { if (!s.classList.contains('up')) { touched = true; goNiche(i); } }));
+    let tx = null, ty = null;
+    bench.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+    bench.addEventListener('touchend', e => {
+      if (tx === null) return; const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { const i = NICHES.indexOf(niche); const k = Math.min(3, Math.max(0, i + (dx < 0 ? 1 : -1))); if (k !== i) { touched = true; goNiche(k); } }
+    }, { passive: true });
   }
   // service deep link: reorder works so the closest is first
   if (svc) {
@@ -213,6 +267,33 @@
       }), { threshold: 0.7 });
       io.observe(ed);
     }
+  });
+
+  // ---------- price configurator ----------
+  $$('[data-cfg]').forEach(box => {
+    const list = $('.cfg-list', box), once = $('[data-out-once]', box), mrow = $('[data-mrow]', box), mon = $('[data-out-month]', box), pay = $('[data-out-pay]', box);
+    const fmt = v => v.toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
+    const anim = el => { if (reduce) return; el.animate([{ transform: 'translateY(6px)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.15,1)' }); };
+    let text = '';
+    const calc = () => {
+      const base = $('input[name=base]:checked', box);
+      const picked = $$('input[type=checkbox]:checked', box);
+      let lo = +base.dataset.min, hi = +base.dataset.max, m = 0, open = !+base.dataset.max || picked.some(c => c.dataset.from === '1');
+      const lines = [base.dataset.name];
+      picked.forEach(c => { lo += +c.dataset.min; hi += +c.dataset.max; m += +c.dataset.month; lines.push(c.dataset.name); });
+      list.innerHTML = lines.map((t, i) => `<li${i ? '' : ' class="b"'}>${t}</li>`).join('');
+      const o = open ? 'от ' + fmt(lo) + ' ₽' : (lo === hi ? fmt(lo) + ' ₽' : fmt(lo) + '-' + fmt(hi) + ' ₽');
+      if (once.textContent !== o) { once.textContent = o; anim(once); }
+      mrow.hidden = !m; if (m) { const mt = (picked.some(c => c.value === 'direct') ? 'от ' : '') + fmt(m) + ' ₽'; if (mon.textContent !== mt) { mon.textContent = mt; anim(mon); } }
+      pay.textContent = base.dataset.pay;
+      text = 'Здравствуйте! Посмотрел сайт Верстака. Хочу обсудить вариант: ' + lines.join(', ') + '. Предварительно ' + o + (m ? ' и ' + mon.textContent + ' в месяц' : '') + '.';
+    };
+    box.addEventListener('change', calc); calc();
+    $('[data-cfg-go]', box).addEventListener('click', () => {
+      document.body.dataset.msg = text; syncMsg();
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => say('Вариант скопирован, выберите, куда написать'), () => {});
+      const t = $('#svyaz'); if (t) t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+    });
   });
 
   // ---------- works filter on /raboty/ ----------
