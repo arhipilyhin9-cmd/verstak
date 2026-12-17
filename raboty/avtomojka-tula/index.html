@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<script>document.documentElement.classList.add("js")</script>
+<script>(function(d){d.classList.add("js");try{var m=localStorage.getItem("vr-motion");if(m==="calm"||(m!=="full"&&matchMedia("(prefers-reduced-motion: reduce)").matches))d.classList.add("calm")}catch(e){}})(document.documentElement)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Сайт: автомойка и детейлинг, Тула - пример работы студии Верстак</title>
 <meta name="description" content="Цены мойки по классу машины видны на первом экране. Пример для мастерской.">
@@ -49,7 +49,6 @@
 <p>Покупатель сразу выбирает: мыть сам за 800 ₽ в час или отдать мастеру.</p></a></div></div></section>
 </main>
 <section class="dark final" id="svyaz" aria-labelledby="svyaz-h"><div class="wrap">
-<div class="toy toy-plane" data-toy="plane" aria-hidden="true"></div>
 <h2 id="svyaz-h">Начнём с одной фотографии?</h2>
 <p class="muted">Пришлите работу, которую вы сами хотели бы показать покупателю первой. Я бесплатно покажу, как она может выглядеть на вашем сайте.</p>
 <div class="ch"></div>
@@ -58,6 +57,7 @@
 </div>
 <footer class="foot"><div class="wrap"><div class="row">
 <div>Верстак, студия сайтов для мастерских и магазинов. Архип, основатель. Работаем удалённо с предпринимателями по всей России.</div>
+<div class="motion" role="group" aria-label="Движение на сайте"><span>Движение на сайте</span><button type="button" data-motion="system" aria-pressed="true">Как в системе</button><button type="button" data-motion="full" aria-pressed="false">Полное</button><button type="button" data-motion="calm" aria-pressed="false">Спокойное</button></div>
 <nav aria-label="Ещё"><a href="../../proekty/">Работы и отзыв</a><a href="../../raboty/">Каталог</a><a href="../../avto/">Авто</a><a href="../../mebel/">Мебель</a><a href="../../cvety/">Цветы</a><a href="../../pamyatniki/">Памятники</a><a href="../../ceny/">Цены</a><a href="../../o-studii/">О студии</a></nav>
 </div></div></footer></section>
 <div class="toast" role="status" aria-live="polite"></div>

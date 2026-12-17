@@ -3,7 +3,7 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
   const D = window.VERSTAK || {};
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = document.documentElement.classList.contains('calm');
   const mobile = () => matchMedia('(max-width: 1000px)').matches;
   const NICHES = ['avto', 'mebel', 'cvety', 'pamyatniki'];
   const SERVICE_NICHE = { fary: 'avto', detailing: 'avto', pdr: 'avto', avtozvuk: 'avto', rul: 'avto', kuhni: 'mebel', catalog: 'cvety', pamyatniki: 'pamyatniki' };
@@ -303,20 +303,37 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     }
   }
 
-  // ---------- photo -> site ----------
+  // ---------- photo -> site: the page becomes material (v3 part 3b) ----------
   const js = $('.jstage');
+  const SCN = js ? js.dataset.scene : '';
+  const scene = { id: 0, raf: 0 };
+  const clamp01 = x => Math.max(0, Math.min(1, x));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function floorY() { const ph = $('.phone', js); const y = ph.offsetTop + ph.offsetHeight; js.style.setProperty('--floor', y + 'px'); return y; }
+  function pillAt(f) {
+    const tg = $('.jtoggle', js), bs = $$('button', tg); if (!bs.length) return;
+    const a = bs[0], b = bs[1];
+    tg.style.setProperty('--px', (a.offsetLeft + (b.offsetLeft - a.offsetLeft) * f) + 'px');
+    tg.style.setProperty('--pw', (a.offsetWidth + (b.offsetWidth - a.offsetWidth) * f) + 'px');
+  }
+  function stopScene() { scene.id++; cancelAnimationFrame(scene.raf); const tg = js && $('.jtoggle', js); tg && tg.classList.remove('drag'); }
   function joinSet(n) {
     if (!js || !D.join) return;
     const J = D.join[n]; if (!J) return;
+    stopScene();
     const site = $('.site', js), ph = $('.jphoto', js), img = $('img', ph);
     site.src = J.site; img.src = J.photo;
-    js.dataset.box = JSON.stringify(J.box);
+    js.dataset.box = JSON.stringify(J.box); js.dataset.niche = n;
     js.classList.add('raw');
-    placeJoin(true);
     $$('.jtoggle button', js).forEach((b, i) => b.setAttribute('aria-pressed', i === 0));
     $$('[data-join-cap]').forEach(el => el.textContent = J.cap);
-    const toy = $('[data-toy=join]', js); if (toy && toy.dataset.niche !== n) { toy.dataset.niche = n; }
+    layoutJoin(true);
+    if (n === 'cvety') petals.prepare(); else petals.hide();
     if (js.dataset.played && !reduce) { clearTimeout(js._t); js._t = setTimeout(() => { const r = js.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) $$('.jtoggle button', js)[1].click(); }, 650); }
+  }
+  function layoutJoin(raw) {
+    if (!js) return;
+    floorY(); placeJoin(raw); pillAt(raw ? 0 : 1); wheel.park();
   }
   function placeJoin(raw) {
     if (!js || !js.dataset.box) return;
@@ -328,27 +345,182 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     let g = $('.jguide', js); if (!g) { g = document.createElement('span'); g.className = 'jguide'; g.setAttribute('aria-hidden', 'true'); js.appendChild(g); }
     Object.assign(g.style, { left: target.x + 'px', top: target.y + 'px', width: target.w + 'px', height: target.h + 'px' });
     if (raw) {
-      const maxW = st.width * (mobile() ? 0.5 : 0.42), maxH = st.height * (mobile() ? 0.48 : 0.6);
-      const sx = Math.min(maxW / target.w, maxH / target.h), tx = -target.x, ty = st.height * (mobile() ? 0.06 : 0.12) - target.y;
+      // the photo stands on the same surface as the phone, leaning a little
+      const fl = parseFloat(js.style.getPropertyValue('--floor')) || st.height;
+      const maxW = st.width * (mobile() ? 0.5 : 0.42), maxH = fl * (mobile() ? 0.62 : 0.6);
+      const sx = Math.min(maxW / target.w, maxH / target.h);
+      const tx = (mobile() ? 0 : st.width * 0.02) - target.x, ty = fl - 3 - target.h * sx - target.y;
       ph.style.transformOrigin = '0 0';
-      ph.style.transform = `translate(${tx}px,${ty}px) scale(${sx}) rotate(-3deg)`;
+      ph.style.transform = `translate(${tx}px,${ty}px) scale(${sx}) rotate(-2deg)`;
+      ph.dataset.left = target.x + tx; ph.dataset.bottom = fl;
     } else ph.style.transform = 'none';
   }
+  function reveal(noGuides) {
+    js.classList.remove('raw'); placeJoin(false);
+    if (!reduce && !noGuides) { js.classList.add('guides'); setTimeout(() => js.classList.remove('guides'), 1300); }
+  }
+
+  // --- avto: a real wheel rolls through, knocks the photo into the phone and drags the switch along ---
+  const wheel = {
+    el: js && $('.jwheel', js),
+    loaded: false,
+    load() {
+      if (this.loaded || !this.el) return; this.loaded = true;
+      const src = SCN + (reduce ? 'wheel.webp' : 'wheel-roll.webp');
+      $$('.spr,.ref', this.el).forEach(e => e.style.backgroundImage = `url(${src})`);
+      if (reduce) this.el.classList.add('still');
+    },
+    park() {
+      const w = this.el; if (!w) return;
+      if (js.dataset.niche !== 'avto') return;
+      this.load();
+      const tread = $('.jtread', js);
+      if (reduce) {
+        // calm version: the wheel stands half behind the phone, a short trace behind it
+        const phone = $('.phone', js), D = w.offsetWidth;
+        const x = phone.offsetLeft - D * .62;
+        w.style.transform = `translateX(${x}px)`; w.style.opacity = 1;
+        Object.assign(tread.style, { left: Math.max(0, x - D * .9) + 'px', width: D * 1.2 + 'px', opacity: .16 });
+      } else { w.style.opacity = 0; tread.style.opacity = 0; }
+    },
+    run(done) {
+      const w = this.el, spr = $('.spr', w), ref = $('.ref', w), tread = $('.jtread', js), phone = $('.phone', js), ph = $('.jphoto', js), tg = $('.jtoggle', js);
+      this.load();
+      const id = ++scene.id;
+      const D = w.offsetWidth, R = D / 2, W = js.offsetWidth;
+      const cardL = parseFloat(ph.dataset.left || 0);
+      const phL = phone.offsetLeft, phW = phone.offsetWidth;
+      const x0 = mobile() ? -D - 30 : -D * .7, x1 = W + D * .5;
+      const v = mobile() ? 520 : 760;                 // px per second
+      const tgL = tg.offsetLeft, bs = $$('button', tg);
+      const cA = tgL + bs[0].offsetLeft + bs[0].offsetWidth / 2, cB = tgL + bs[1].offsetLeft + bs[1].offsetWidth / 2;
+      let x = x0, last = performance.now(), hit = false, hitT = 0, glint = false, startTread = null;
+      tread.getAnimations().forEach(a => a.cancel());
+      tread.style.opacity = .2; tread.style.width = 0;
+      tg.classList.add('drag');
+      const frame = (now) => {
+        if (id !== scene.id) return;
+        const dt = Math.min(.05, (now - last) / 1000); last = now;
+        let sp = v;
+        if (hit) { const k = (now - hitT) / 260; sp = v * (k < 1 ? .74 + .26 * k : 1); }   // short check when it hits the photo
+        x += sp * dt;
+        const cx = x + R;
+        // rolling without slipping: angle = distance / radius, 12 frames per 72 degrees
+        const deg = ((x - x0) / R) * 180 / Math.PI;
+        const fi = Math.floor(((deg % 72) / 72) * 12) % 12;
+        const pos = (fi / 11 * 100) + '% 0';
+        spr.style.backgroundPosition = pos; ref.style.backgroundPosition = pos;
+        const op = Math.min(clamp01((x - x0) / (D * .7)), clamp01((x1 - x) / (D * .6)));
+        w.style.opacity = op; w.style.transform = `translateX(${x}px)`;
+        if (startTread === null && op > .5) startTread = x + R * .4;
+        if (startTread !== null) { tread.style.left = startTread + 'px'; tread.style.width = Math.max(0, x + R * .4 - startTread) + 'px'; }
+        if (!hit && x + D * .93 >= cardL) { hit = true; hitT = now; js.classList.add('knock'); reveal(); setTimeout(() => js.classList.remove('knock'), 1400); }
+        if (hit) pillAt(clamp01((cx - cA) / (cB - cA)));
+        if (!glint && cx > phL + phW * .15) {
+          glint = true; phone.classList.add('glinting'); setTimeout(() => phone.classList.remove('glinting'), 950);
+          phone.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-1.1deg)', offset: .35 }, { transform: 'rotate(0)' }], { duration: 760, easing: 'cubic-bezier(.3,.7,.2,1)' });
+        }
+        if (x < x1) scene.raf = requestAnimationFrame(frame);
+        else {
+          w.style.opacity = 0; tg.classList.remove('drag'); pillAt(1);
+          tread.animate([{ opacity: .2 }, { opacity: .07 }], { duration: 1600, easing: 'ease-out', fill: 'forwards' });
+          done && done();
+        }
+      };
+      scene.raf = requestAnimationFrame(frame);
+    }
+  };
+
+  // --- cvety: the page over the phone opens like paper petals (frames rendered in Blender) ---
+  const petals = {
+    cv: js && $('.jpetals', js), frames: null, loading: false, cur: -1, N: 16, cols: 4,
+    prepare() {
+      const cv = this.cv; if (!cv) return;
+      if (reduce) { this.hide(); return; }
+      cv.classList.add('on');
+      if (this.frames) { this.cv.style.opacity = 1; this.draw(0); return; }
+      if (this.loading) return; this.loading = true;
+      const img = new Image(); img.decoding = 'async';
+      img.onload = () => { this.frames = img; this.size(); const raw = js.classList.contains('raw'); this.cv.style.opacity = raw ? 1 : 0; this.draw(raw ? 0 : this.N - 1); };
+      img.src = SCN + 'petals.webp';
+    },
+    hide() { if (this.cv) this.cv.classList.remove('on'); },
+    size() { const cv = this.cv, r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); this.cur = -1; },
+    draw(i) {
+      const cv = this.cv, im = this.frames; if (!im) return;
+      i = Math.max(0, Math.min(this.N - 1, i));
+      const fw = im.naturalWidth / this.cols, fh = im.naturalHeight / Math.ceil(this.N / this.cols);
+      const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
+      const a = Math.floor(i), f = i - a;
+      const sx = (k) => [(k % this.cols) * fw, Math.floor(k / this.cols) * fh];
+      const [ax, ay] = sx(a); ctx.globalAlpha = 1; ctx.drawImage(im, ax, ay, fw, fh, 0, 0, cv.width, cv.height);
+      if (f > .02 && a + 1 < this.N) { const [bx, by] = sx(a + 1); ctx.globalAlpha = f; ctx.drawImage(im, bx, by, fw, fh, 0, 0, cv.width, cv.height); ctx.globalAlpha = 1; }
+      this.cur = i;
+    },
+    run(open, done) {
+      const id = ++scene.id; const t0 = performance.now(), dur = 1700, from = this.cur < 0 ? (open ? 0 : this.N - 1) : this.cur, to = open ? this.N - 1 : 0;
+      const cv = this.cv; cv.getAnimations().forEach(a => a.cancel()); cv.style.opacity = 1;
+      let revealed = false;
+      const ph = $('.jphoto', js);
+      if (open) ph.animate([{ opacity: 1 }, { opacity: 0, transform: ph.style.transform + ' translateY(-4%) scale(.96)' }], { duration: 420, easing: 'ease-in', fill: 'none' });
+      const step = (now) => {
+        if (id !== scene.id) return;
+        const k = clamp01((now - t0) / dur);
+        this.draw(from + (to - from) * ease(k));
+        if (open && !revealed && k > .18) { revealed = true; reveal(true); }
+        // the open flower dissolves at the end, the clean site stays
+        if (open && k > .72) cv.style.opacity = 1 - ease(clamp01((k - .72) / .28));
+        if (k < 1) scene.raf = requestAnimationFrame(step); else { if (open) cv.style.opacity = 0; done && done(); }
+      };
+      scene.raf = requestAnimationFrame(step);
+    }
+  };
+
   if (js) {
-    $$('.jtoggle button', js).forEach((b, i) => b.addEventListener('click', () => {
-      $$('.jtoggle button', js).forEach((x, j) => x.setAttribute('aria-pressed', i === j));
-      if (i === 1 && js.classList.contains('raw') && !reduce) { js.classList.add('guides'); setTimeout(() => js.classList.remove('guides'), 1300); const toy = $('[data-toy=join]', js); toy && toy.dispatchEvent(new CustomEvent('toy-replay')); }
-      js.classList.toggle('raw', i === 0); placeJoin(i === 0);
+    const tbs = $$('.jtoggle button', js);
+    tbs.forEach((b, i) => b.addEventListener('click', () => {
+      tbs.forEach((x, j) => x.setAttribute('aria-pressed', i === j));
+      const n = js.dataset.niche, wasRaw = js.classList.contains('raw');
+      stopScene();
+      if (i === 1 && wasRaw && !reduce && n === 'avto') { wheel.run(); return; }
+      if (i === 1 && wasRaw && !reduce && n === 'cvety' && petals.frames) { pillAt(1); petals.run(true); return; }
+      if (i === 0 && !wasRaw && !reduce && n === 'cvety' && petals.frames) { pillAt(0); js.classList.add('raw'); placeJoin(true); petals.run(false); return; }
+      if (i === 1) reveal(); else { js.classList.add('raw'); placeJoin(true); }
+      pillAt(i);
+      if (n === 'avto') wheel.park();
     }));
     $$('.jniche .chip').forEach(c => c.addEventListener('click', () => setNiche(c.dataset.n)));
-    addEventListener('resize', () => placeJoin(js.classList.contains('raw')));
-    // play once when it comes into view
+    addEventListener('resize', () => { layoutJoin(js.classList.contains('raw')); if (petals.frames) { petals.size(); petals.draw(js.classList.contains('raw') ? 0 : petals.N - 1); } });
+    // load scene assets when the block gets near, play once when it is in view
+    if ('IntersectionObserver' in window) {
+      const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.disconnect(); if (js.dataset.niche === 'cvety') petals.prepare(); if (js.dataset.niche === 'avto') wheel.load(); } }), { rootMargin: '600px 0px' });
+      near.observe(js);
+    }
     if (!reduce && 'IntersectionObserver' in window) {
       const io = new IntersectionObserver(es => es.forEach(e => {
-        if (e.isIntersecting) { io.disconnect(); setTimeout(() => { js.dataset.played = '1'; $$('.jtoggle button', js)[1].click(); }, 900); }
-      }), { threshold: 0.6 });
+        if (e.isIntersecting) { io.disconnect(); setTimeout(() => { js.dataset.played = '1'; $$('.jtoggle button', js)[1].click(); }, 700); }
+      }), { threshold: 0.55 });
       io.observe(js);
     }
+    // calm mode: offer the full motion right where it matters
+    const mo = $('.motion-on', js);
+    if (mo && reduce) { let pref = null; try { pref = localStorage.getItem('vr-motion'); } catch (e) {} if (pref !== 'calm') { mo.hidden = false; mo.addEventListener('click', () => { try { localStorage.setItem('vr-motion', 'full'); } catch (e) {} location.reload(); }); } }
+  }
+
+  // ---------- featured project: the light comes on inside the kitchen ----------
+  $$('.feat-shot').forEach(fs => {
+    if (reduce || !('IntersectionObserver' in window)) { fs.classList.add('lit'); return; }
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); fs.classList.add('lit'); } }), { threshold: .45 });
+    io.observe(fs);
+  });
+
+  // ---------- motion preference (footer) ----------
+  {
+    let pref = 'system'; try { pref = localStorage.getItem('vr-motion') || 'system'; } catch (e) {}
+    $$('.motion button').forEach(b => {
+      b.setAttribute('aria-pressed', b.dataset.motion === pref);
+      b.addEventListener('click', () => { try { if (b.dataset.motion === 'system') localStorage.removeItem('vr-motion'); else localStorage.setItem('vr-motion', b.dataset.motion); } catch (e) {} location.reload(); });
+    });
   }
 
   // ---------- demo tabs ----------
@@ -572,22 +744,6 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     });
   }
 
-
-  // ---------- v3 part 3: workshop miniatures (three.js) load when the first one gets near ----------
-  {
-    const anchors = $$('[data-toy]');
-    const src = (TOYS_SRC || '').replace(/site\.js(\?.*)?$/, 'toys.js');
-    const gl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
-    if (anchors.length && src && gl && !reduce && 'IntersectionObserver' in window) {
-      let loaded = false;
-      const go = () => { if (loaded) return; loaded = true; io.disconnect(); const s = document.createElement('script'); s.src = src; s.async = true; document.body.appendChild(s); };
-      // three.js arrives only after the first scroll, so the first screen keeps its weight
-      const io = { disconnect() { removeEventListener('scroll', onS); } };
-      const onS = () => (window.requestIdleCallback || setTimeout)(go, { timeout: 400 });
-      addEventListener('scroll', onS, { passive: true, once: true });
-      if (scrollY > 40) onS();
-    }
-  }
 
   // ---------- start ----------
   const mark = $('.top .mark');
