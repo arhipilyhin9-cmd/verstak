@@ -189,7 +189,7 @@
       sec.dataset.step = step;
     };
     const go = (i) => { if (i === step || i < 0 || i >= N) return; const dir = i > step ? 1 : -1; step = i; if (role === 'owner') setRole('buyer', true); render(dir); };
-    const ownerHtml = () => `<p class="to-k">${esc(d.owner.title)}</p><p class="to-lead">${esc(d.owner.lead)}</p><div class="to-bubble" data-ob>${esc(app.msg())}</div><ul class="to-pts">${d.owner.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul><p class="to-after">${esc(d.owner.after)}</p><p class="to-note">Демонстрация: сообщение никуда не отправляется.</p>`;
+    const ownerHtml = () => `<p class="to-k">${esc(d.owner.title)}</p><p class="to-lead">${esc(d.owner.lead)}</p><div class="to-bubble" data-ob>${esc(app.msg())}</div><ul class="to-pts">${d.owner.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul><p class="to-after">${esc(d.owner.after)}</p>${d.owner.extra ? `<div class="to-extra"><b>${esc(d.owner.extra.t)}</b><p>${esc(d.owner.extra.d)}</p><a class="link" href="${ROOT}#demo-h">${esc(d.owner.extra.link)}</a></div>` : ''}<p class="to-note">Демонстрация: сообщение никуда не отправляется.</p>`;
     function setRole(r, silent) {
       if (r === role) return; role = r;
       roles.forEach(b => b.setAttribute('aria-selected', b.dataset.role === r));
@@ -260,11 +260,28 @@
     const setT = k => { tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.vt === k)); panes.forEach(p => { p.hidden = p.dataset.vp !== k; if (!p.hidden) $$('img[data-src]', p).forEach(im => { im.src = im.dataset.src; im.removeAttribute('data-src'); }); }); };
     tabs.forEach(t => t.addEventListener('click', () => setT(t.dataset.vt)));
     let from = null;
+    $$('[data-view-open][role=button]').forEach(b => b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } }));
     $$('[data-view-open]').forEach(b => b.addEventListener('click', () => { from = b; setT(b.dataset.viewOpen || (matchMedia('(max-width: 760px)').matches ? 'm' : 'd')); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); $('.cv-body', dlg).scrollTop = 0; }));
     $$('[data-view-close]', dlg).forEach(b => b.addEventListener('click', () => dlg.close()));
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener('close', () => { if (from) from.focus({ preventScroll: true }); });
   }
+
+  // ---------- turn a model from the catalogue: drag or slider ----------
+  $$('[data-rot]').forEach(box => {
+    let fr = []; try { fr = JSON.parse(box.dataset.rot); } catch (e) { return; }
+    const img = $('img', box), rng = $('input[type=range]', box), hint = $('.rx-hint', box);
+    const pre = fr.map(src => { const im = new Image(); im.decoding = 'async'; return im; });
+    let loaded = false; const load = () => { if (loaded) return; loaded = true; pre.forEach((im, i) => im.src = fr[i]); };
+    const set = (i) => { i = ((i % fr.length) + fr.length) % fr.length; img.src = fr[i]; rng.value = i; };
+    rng.addEventListener('input', () => { load(); set(+rng.value); hint && hint.remove(); });
+    let x0 = null, i0 = 0;
+    const area = $('.rx-img', box);
+    area.addEventListener('pointerdown', e => { load(); x0 = e.clientX; i0 = +rng.value; area.setPointerCapture(e.pointerId); hint && hint.remove(); });
+    area.addEventListener('pointermove', e => { if (x0 === null) return; const step = area.clientWidth / fr.length / 1.2; set(i0 + Math.round((x0 - e.clientX) / step)); });
+    const up = () => { x0 = null; }; area.addEventListener('pointerup', up); area.addEventListener('pointercancel', up);
+    if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); load(); if (!calm) { let k = 0; const t = setInterval(() => { if (x0 !== null || ++k > fr.length) { clearInterval(t); return; } set(k % fr.length); }, 140); } } }), { rootMargin: '200px' }); io.observe(box); }
+  });
 
   $$('[data-try]').forEach(initTry);
 })();

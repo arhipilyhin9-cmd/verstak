@@ -743,7 +743,7 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     els.forEach(el => io.observe(el));
   }
   if (!reduce && D.rot && D.rot.length > 2 && 'IntersectionObserver' in window) {
-    $$('[data-rot]').forEach(box => {
+    $$('[data-rot]:not(.rx)').forEach(box => {
       const img = $('img', box); if (!img) return; let done = false;
       const io = new IntersectionObserver(es => es.forEach(en => {
         if (!en.isIntersecting || en.intersectionRatio < .6 || done) return; done = true; io.disconnect();
@@ -757,6 +757,16 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     });
   }
 
+
+  // ---------- screenshots that look like a working interface respond to a tap ----------
+  {
+    const bp = bench && $('.phone', bench);
+    if (bp) { bp.style.cursor = 'pointer'; bp.setAttribute('role', 'link'); bp.setAttribute('tabindex', '0'); bp.setAttribute('aria-label', 'Открыть этот проект');
+      const go = () => { const a = $('[data-cap=try]:not([hidden])') || $('.bench-info [data-cap=href]'); if (a) location.href = a.href; };
+      bp.addEventListener('click', go); bp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); }
+    const jp = js && $('.phone', js);
+    if (jp) { jp.style.cursor = 'pointer'; jp.addEventListener('click', () => { const b = $$('.jtoggle button', js)[js.classList.contains('raw') ? 1 : 0]; b && b.click(); }); }
+  }
 
   // ---------- start ----------
   const mark = $('.top .mark');
