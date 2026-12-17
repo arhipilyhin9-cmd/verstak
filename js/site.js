@@ -90,6 +90,11 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => say('Текст скопирован'), () => say('Не получилось скопировать, выделите текст вручную'));
   }));
   const syncMsg = () => $$('[data-msg-out]').forEach(el => el.textContent = msgFor());
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-setmsg]'); if (!a) return;
+    document.body.dataset.msg = a.dataset.setmsg; syncMsg();
+    if (navigator.clipboard) navigator.clipboard.writeText(a.dataset.setmsg).then(() => say('Текст скопирован, выберите, куда написать'), () => {});
+  });
 
   // ---------- hero: ruler + bench ----------
   const ruler = $('.ruler');
@@ -575,17 +580,22 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
       const base = $('input[name=base]:checked', box);
       if (!base) return;
       const picked = $$('input[type=checkbox]:checked', box);
-      let lo = +base.dataset.min, hi = +base.dataset.max, m = 0, open = !+base.dataset.max || picked.some(c => c.dataset.from === '1');
-      const lines = [base.dataset.name];
-      picked.forEach(c => { lo += +c.dataset.min; hi += +c.dataset.max; m += +c.dataset.month; lines.push(c.dataset.name); });
+      let lo = +base.dataset.min, hi = +base.dataset.max, m = 0, mh = 0, open = !+base.dataset.max || picked.some(c => c.dataset.from === '1');
+      const lines = [base.dataset.name], hasMgr = picked.some(c => c.value === 'manager');
+      picked.forEach(c => { if (c.value === 'bot' && hasMgr) { lines.push(c.dataset.name + ' (входит в менеджера)'); return; } lo += +c.dataset.min; hi += +c.dataset.max; m += +c.dataset.month; mh += +(c.dataset.mmax || c.dataset.month); lines.push(c.dataset.name); });
       list.innerHTML = lines.map((t, i) => `<li${i ? '' : ' class="b"'}>${t}</li>`).join('');
       const o = open ? 'от ' + fmt(lo) + ' ₽' : (lo === hi ? fmt(lo) + ' ₽' : fmt(lo) + '-' + fmt(hi) + ' ₽');
       if (once.textContent !== o) { once.textContent = o; anim(once); }
-      mrow.hidden = !m; if (m) { const mt = (picked.some(c => c.value === 'direct') ? 'от ' : '') + fmt(m) + ' ₽'; if (mon.textContent !== mt) { mon.textContent = mt; anim(mon); } }
+      mrow.hidden = !m; if (m) { const mt = (picked.some(c => c.value === 'direct') ? 'от ' : '') + (mh > m ? fmt(m) + '-' + fmt(mh) : fmt(m)) + ' ₽'; if (mon.textContent !== mt) { mon.textContent = mt; anim(mon); } }
       pay.textContent = base.dataset.pay;
       text = 'Здравствуйте! Посмотрел сайт Верстака. Хочу обсудить вариант: ' + lines.join(', ') + '. Предварительно ' + o + (m ? ' и ' + mon.textContent + ' в месяц' : '') + '.';
     };
-    box.addEventListener('change', calc); calc();
+    box.addEventListener('change', e => {
+      const t = e.target, find = v => $(`input[type=checkbox][value=${v}]`, box);
+      if (t.value === 'remind' && t.checked && find('manager')) find('manager').checked = true;
+      if (t.value === 'manager' && !t.checked && find('remind')) find('remind').checked = false;
+      calc();
+    }); calc();
     $('[data-cfg-go]', box)?.addEventListener('click', () => {
       document.body.dataset.msg = text; syncMsg();
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => say('Вариант скопирован, выберите, куда написать'), () => {});
