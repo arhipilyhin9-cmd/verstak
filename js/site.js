@@ -433,16 +433,15 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
 
   // --- cvety: the page over the phone opens like paper petals (frames rendered in Blender) ---
   const petals = {
-    cv: js && $('.jpetals', js), frames: null, loading: false, cur: -1, N: 16, cols: 4,
+    cv: js && $('.jpetals', js), frames: null, loading: false, cur: -1, N: 16, cols: 4, waiters: [],
+    whenReady(fn) { if (this.frames) fn(); else this.waiters.push(fn); },
+    preload() { if (this.frames || this.loading || reduce || !this.cv) return; this.loading = true; const img = new Image(); img.decoding = 'async'; img.onload = () => { this.frames = img; this.size(); const raw = js.classList.contains('raw'); this.cv.style.opacity = raw ? 1 : 0; this.draw(raw ? 0 : this.N - 1); this.waiters.splice(0).forEach(f => f()); }; img.src = SCN + 'petals.webp'; },
     prepare() {
       const cv = this.cv; if (!cv) return;
       if (reduce) { this.hide(); return; }
       cv.classList.add('on');
-      if (this.frames) { this.cv.style.opacity = 1; this.draw(0); return; }
-      if (this.loading) return; this.loading = true;
-      const img = new Image(); img.decoding = 'async';
-      img.onload = () => { this.frames = img; this.size(); const raw = js.classList.contains('raw'); this.cv.style.opacity = raw ? 1 : 0; this.draw(raw ? 0 : this.N - 1); };
-      img.src = SCN + 'petals.webp';
+      if (this.frames) { this.size(); this.cv.style.opacity = 1; this.draw(0); return; }
+      this.preload();
     },
     hide() { if (this.cv) this.cv.classList.remove('on'); },
     size() { const cv = this.cv, r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); this.cur = -1; },
@@ -483,7 +482,15 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
       const n = js.dataset.niche, wasRaw = js.classList.contains('raw');
       stopScene();
       if (i === 1 && wasRaw && !reduce && n === 'avto') { wheel.run(); return; }
-      if (i === 1 && wasRaw && !reduce && n === 'cvety' && petals.frames) { pillAt(1); petals.run(true); return; }
+      if (i === 1 && wasRaw && !reduce && n === 'cvety') {
+        pillAt(1);
+        if (petals.frames) { petals.run(true); return; }
+        // the petals are still loading: wait a little, then open them (or just show the site)
+        const id = scene.id; petals.prepare();
+        const go = () => { if (id !== scene.id || js.dataset.niche !== 'cvety' || !js.classList.contains('raw')) return; clearTimeout(t); petals.size(); petals.run(true); };
+        const t = setTimeout(() => { if (id === scene.id && js.classList.contains('raw')) reveal(); }, 4000);
+        petals.whenReady(go); return;
+      }
       if (i === 0 && !wasRaw && !reduce && n === 'cvety' && petals.frames) { pillAt(0); js.classList.add('raw'); placeJoin(true); petals.run(false); return; }
       if (i === 1) reveal(); else { js.classList.add('raw'); placeJoin(true); }
       pillAt(i);
@@ -493,7 +500,7 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     addEventListener('resize', () => { layoutJoin(js.classList.contains('raw')); if (petals.frames) { petals.size(); petals.draw(js.classList.contains('raw') ? 0 : petals.N - 1); } });
     // load scene assets when the block gets near, play once when it is in view
     if ('IntersectionObserver' in window) {
-      const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.disconnect(); if (js.dataset.niche === 'cvety') petals.prepare(); if (js.dataset.niche === 'avto') wheel.load(); } }), { rootMargin: '600px 0px' });
+      const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.disconnect(); petals.preload(); wheel.load(); if (js.dataset.niche === 'cvety') petals.prepare(); } }), { rootMargin: '900px 0px' });
       near.observe(js);
     }
     if (!reduce && 'IntersectionObserver' in window) {
@@ -510,7 +517,10 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
   // ---------- featured project: the light comes on inside the kitchen ----------
   $$('.feat-shot').forEach(fs => {
     if (reduce || !('IntersectionObserver' in window)) { fs.classList.add('lit'); return; }
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); fs.classList.add('lit'); } }), { threshold: .45 });
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (e.intersectionRatio >= .6) fs.classList.add('lit');
+      else if (!e.isIntersecting) fs.classList.remove('lit');   // lights off again while it is out of view, so it plays every time
+    }), { threshold: [0, .6] });
     io.observe(fs);
   });
 
