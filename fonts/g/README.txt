@@ -1,0 +1,1 @@
+Шрифты в этой папке распространяются по лицензии SIL Open Font License 1.1 (текст в OFL.txt): Tenor Sans, Prata, Onest, Geologica, Literata, Cormorant Garamond, Poiret One, Old Standard TT, Golos Text, Brygada 1918, Sofia Sans Extra Condensed. Файлы взяты из пакетов @fontsource.

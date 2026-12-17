@@ -90,6 +90,7 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => say('Текст скопирован'), () => say('Не получилось скопировать, выделите текст вручную'));
   }));
   const syncMsg = () => $$('[data-msg-out]').forEach(el => el.textContent = msgFor());
+  document.addEventListener('vr:msg', () => syncMsg());
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-setmsg]'); if (!a) return;
     document.body.dataset.msg = a.dataset.setmsg; syncMsg();
