@@ -1380,9 +1380,14 @@ html.calm .mgr-app,html.calm .mgr-app::after,html.calm .mgr-steps button::before
 .fan{margin:0;display:grid;justify-items:center;gap:24px}
 .fan-row{position:relative;display:flex;justify-content:center;align-items:center;width:100%;padding:28px 0 18px}
 .fan-ph{--rot:0deg;--d:0px;--w:clamp(168px,13vw,232px);position:relative;flex:none;width:var(--w);aspect-ratio:390/844;margin:0 -34px;border-radius:24px;overflow:hidden;background:var(--bench);box-shadow:0 0 0 5px #0E0B09,0 0 0 6px var(--line-2),0 44px 64px -28px rgba(0,0,0,.9);transform:translateY(var(--d)) rotate(var(--rot));transform-origin:50% 100%;transition:transform .5s var(--ease),box-shadow .3s;z-index:1}
-.fan-ph:nth-child(1){--rot:-8deg;--d:26px}
-.fan-ph:nth-child(3){--rot:8deg;--d:26px}
-.fan-ph:nth-child(2){--w:clamp(190px,14.8vw,264px);z-index:3}
+.fan-3 .fan-ph:nth-child(1){--rot:-8deg;--d:26px}
+.fan-3 .fan-ph:nth-child(3){--rot:8deg;--d:26px}
+.fan-3 .fan-ph:nth-child(2){--w:clamp(190px,14.8vw,264px);z-index:3}
+.fan-4 .fan-ph{--w:clamp(150px,11.4vw,204px);margin:0 -30px}
+.fan-4 .fan-ph:nth-child(1){--rot:-11deg;--d:40px;z-index:1}
+.fan-4 .fan-ph:nth-child(2){--rot:-3.5deg;--d:6px;--w:clamp(166px,12.6vw,226px);z-index:3}
+.fan-4 .fan-ph:nth-child(3){--rot:3.5deg;--d:6px;--w:clamp(166px,12.6vw,226px);z-index:2}
+.fan-4 .fan-ph:nth-child(4){--rot:11deg;--d:40px;z-index:1}
 .fan-ph img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .fan-lbl{position:absolute;left:8px;right:8px;bottom:8px;padding:6px 9px;border-radius:10px;background:rgba(16,13,11,.84);color:var(--on-dark);font-size:12.5px;font-weight:600;line-height:1.25;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
 .fan-ph:hover,.fan-ph:focus-visible{transform:translateY(calc(var(--d) - 22px)) rotate(var(--rot));z-index:5;box-shadow:0 0 0 5px #0E0B09,0 0 0 6px var(--signal),0 54px 74px -28px rgba(0,0,0,.95)}
@@ -1453,8 +1458,11 @@ html.calm .fan-ph,html.calm .fan-lbl,html.calm .stack-in a{transition:none}
   .pr-grid{grid-template-columns:1fr;gap:30px}
   .fan-row{padding:14px 0 8px}
   .fan-ph{--w:clamp(104px,28vw,150px);margin:0 -18px;border-radius:16px;box-shadow:0 0 0 4px #0E0B09,0 0 0 5px var(--line-2),0 26px 40px -20px rgba(0,0,0,.85)}
-  .fan-ph:nth-child(2){--w:clamp(118px,32vw,170px)}
-  .fan-ph:nth-child(1),.fan-ph:nth-child(3){--d:16px}
+  .fan-3 .fan-ph:nth-child(2){--w:clamp(118px,32vw,170px)}
+  .fan-3 .fan-ph:nth-child(1),.fan-3 .fan-ph:nth-child(3){--d:16px}
+  .fan-4 .fan-ph{--w:clamp(86px,24vw,132px);margin:0 -16px;border-radius:13px}
+  .fan-4 .fan-ph:nth-child(2),.fan-4 .fan-ph:nth-child(3){--w:clamp(94px,26vw,144px)}
+  .fan-4 .fan-ph:nth-child(1),.fan-4 .fan-ph:nth-child(4){--d:22px}
   .fan-lbl{display:none}
   .fan figcaption,.stack figcaption{font-size:13px}
   .case-hero.split .wrap{grid-template-columns:1fr}
@@ -1463,3 +1471,6 @@ html.calm .fan-ph,html.calm .fan-lbl,html.calm .stack-in a{transition:none}
   .pr-mgr-in{grid-template-columns:1fr;padding:24px 20px;gap:20px}
   .pr-mgr-in > .btn{justify-self:start}
 }
+.pr-grid .pr-copy h1{font-size:clamp(34px,4.3vw,64px)}
+.fan-4 .fan-row{padding-left:24px}
+@media (max-width:900px){.fan-4 .fan-row{padding-left:0}}
