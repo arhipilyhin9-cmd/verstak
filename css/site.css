@@ -1349,8 +1349,6 @@ html.calm .mgr-app,html.calm .mgr-app::after,html.calm .mgr-steps button::before
 .cs-add-chat .me{align-self:flex-end;background:#E9DDCB;color:#17130F;border-bottom-right-radius:5px}
 .cs-add-chat .bot{background:#2B241E;color:var(--on-dark);border-bottom-left-radius:5px}
 .pr-mgr{padding-top:56px}
-.pr-mgr-in .link{display:inline-block;margin-top:6px}
-.pr-mgr-in{margin:0;padding:18px 22px;border:1px dashed var(--line-2);border-radius:16px;font-size:15.5px;line-height:1.55;max-width:78ch}
 .cfg-demo{margin:-6px 0 12px;font-size:14px}
 @media (max-width:1100px){.mgr-grid{column-gap:44px}}
 @media (max-width:900px){
@@ -1373,3 +1371,95 @@ html.calm .mgr-app,html.calm .mgr-app::after,html.calm .mgr-steps button::before
   .mgr-rule{font-size:16px}
 }
 @media (max-width:380px){.mgc b{font-size:11.5px}.mgc-p{font-size:11px}.mgb{font-size:14px}}
+
+/* ===== part 5b: широкий экран без пустот ===== */
+@media (min-width:1680px){:root{--wrap:1480px}}
+.pr-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px 64px;align-items:center}
+.pr-copy{min-width:0}
+/* веер из трёх телефонов на /proekty/ */
+.fan{margin:0;display:grid;justify-items:center;gap:24px}
+.fan-row{position:relative;display:flex;justify-content:center;align-items:center;width:100%;padding:28px 0 18px}
+.fan-ph{--rot:0deg;--d:0px;--w:clamp(168px,13vw,232px);position:relative;flex:none;width:var(--w);aspect-ratio:390/844;margin:0 -34px;border-radius:24px;overflow:hidden;background:var(--bench);box-shadow:0 0 0 5px #0E0B09,0 0 0 6px var(--line-2),0 44px 64px -28px rgba(0,0,0,.9);transform:translateY(var(--d)) rotate(var(--rot));transform-origin:50% 100%;transition:transform .5s var(--ease),box-shadow .3s;z-index:1}
+.fan-ph:nth-child(1){--rot:-8deg;--d:26px}
+.fan-ph:nth-child(3){--rot:8deg;--d:26px}
+.fan-ph:nth-child(2){--w:clamp(190px,14.8vw,264px);z-index:3}
+.fan-ph img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.fan-lbl{position:absolute;left:8px;right:8px;bottom:8px;padding:6px 9px;border-radius:10px;background:rgba(16,13,11,.84);color:var(--on-dark);font-size:12.5px;font-weight:600;line-height:1.25;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
+.fan-ph:hover,.fan-ph:focus-visible{transform:translateY(calc(var(--d) - 22px)) rotate(var(--rot));z-index:5;box-shadow:0 0 0 5px #0E0B09,0 0 0 6px var(--signal),0 54px 74px -28px rgba(0,0,0,.95)}
+.fan-ph:hover .fan-lbl,.fan-ph:focus-visible .fan-lbl{opacity:1;transform:none}
+.fan figcaption,.stack figcaption{font-size:14px;color:var(--ink-2);text-align:center;max-width:38ch;margin:0 auto}
+/* композиция экран + экран + телефон на /raboty/ */
+.stack{margin:0;display:grid;gap:22px}
+.stack-in{position:relative;aspect-ratio:16/11.5}
+.stack-in a{position:absolute;display:block;overflow:hidden;background:var(--bench);transition:transform .5s var(--ease),box-shadow .3s}
+.stack-in img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.st-back{right:0;top:0;width:72%;aspect-ratio:16/10;border-radius:14px;box-shadow:0 0 0 1px var(--line-2),0 30px 50px -30px rgba(0,0,0,.8);opacity:.85}
+.st-front{left:0;bottom:4%;width:78%;aspect-ratio:16/10;border-radius:14px;box-shadow:0 0 0 1px var(--line-2),0 44px 70px -30px rgba(0,0,0,.95);z-index:2}
+.st-phone{right:4%;bottom:0;width:22%;aspect-ratio:390/844;border-radius:18px;box-shadow:0 0 0 5px #0E0B09,0 0 0 6px var(--line-2),0 34px 54px -22px rgba(0,0,0,.9);z-index:3}
+.stack-in a:hover,.stack-in a:focus-visible{transform:translateY(-8px);z-index:4;opacity:1;box-shadow:0 0 0 2px var(--signal),0 44px 70px -30px rgba(0,0,0,.95)}
+.stack-in a:hover .fan-lbl,.stack-in a:focus-visible .fan-lbl{opacity:1;transform:none}
+html.calm .fan-ph,html.calm .fan-lbl,html.calm .stack-in a{transition:none}
+/* простые шапки: заголовок слева, текст справа */
+.case-hero.split .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 64px;align-items:end}
+.case-hero.split .lead{margin-top:0;max-width:32em}
+/* одиночная последняя карточка на всю ширину */
+@media (min-width:901px){
+  .works > .work.solo{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);grid-template-rows:1fr auto auto 1fr;column-gap:52px}
+  .works > .work.solo .shot{grid-row:1/-1;grid-column:1;aspect-ratio:16/10;height:auto;max-height:none}
+  .works > .work.solo .meta{grid-row:2;grid-column:2;margin-top:0}
+  .works > .work.solo p{grid-row:3;grid-column:2}
+  .works > .work.solo .meta h3{font-size:26px}
+  .ord > .oc.solo{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);column-gap:52px;align-items:center}
+  .ord > .oc.solo .oc-meta{margin-top:0}
+}
+/* ответ заказчика: одна строка, вся открывает переписку */
+.oc-proof:not(.big){max-width:none;margin-top:18px}
+.oc-row{display:flex;gap:14px;align-items:center;width:100%;padding:10px 16px 10px 10px;border:0;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);color:inherit;font:inherit;text-align:left;cursor:zoom-in;transition:box-shadow .2s}
+.oc-row:hover{box-shadow:inset 0 0 0 1px var(--line-2)}
+.oc-row .th{flex:none;width:86px;height:64px;border-radius:10px;overflow:hidden}
+.oc-row .th img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.oc-row .tx{display:grid;gap:2px;min-width:0}
+.oc-row .q{font-weight:700;font-size:16px}
+.oc-row .n{font-size:13px;color:var(--ink-2)}
+.oc-row .o{font-size:13.5px;font-weight:650;text-decoration:underline;text-decoration-color:var(--signal);text-underline-offset:4px;margin-top:2px}
+/* полоса менеджера на /proekty/: диалог | описание | кнопка */
+.pr-mgr-in{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr) auto;gap:24px 48px;align-items:center;padding:36px;border:1px solid var(--line);border-radius:24px;background:radial-gradient(90% 120% at 0% 0%,rgba(214,170,120,.08),transparent 60%)}
+.pr-mgr-t h2{margin:0 0 12px}
+.pr-mgr-t p{margin:0;color:var(--ink-2);font-size:17px;line-height:1.55;max-width:38em}
+.pr-mgr-chat{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:20px;background:#1A1410;border:1px solid var(--line-dark)}
+.pr-mgr-chat .t{align-self:center;font-size:12px;color:var(--on-dark-2)}
+.pr-mgr-chat .b{max-width:90%;padding:9px 12px;border-radius:16px;font-size:13.5px;line-height:1.4}
+.pr-mgr-chat .me{align-self:flex-end;background:#E9DDCB;color:#17130F;border-bottom-right-radius:5px}
+.pr-mgr-chat .bot{background:#2B241E;color:var(--on-dark);border-bottom-left-radius:5px}
+.pr-mgr-chat .bq{display:flex;gap:10px;align-items:center;padding:6px 12px 6px 6px}
+.pr-mgr-chat .bq img{width:52px;height:68px;object-fit:cover;border-radius:10px;flex:none}
+/* кухни Челнов: цена слева, действия справа */
+.feat-meta{justify-content:space-between}
+.feat-meta .oc-acts{align-items:center;gap:14px 26px}
+/* финальный блок в две колонки */
+.fin-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 72px;align-items:end}
+.fin-r .ch{margin-top:0}.fin-r .ch:empty{display:none}
+.fin-k{margin:0 0 10px!important;font-size:14px!important;color:var(--on-dark-2)}
+.fin-r .copybox{margin-top:0}
+.fin-r .copybox .bubble{max-width:none;flex:1 1 320px}
+/* подвал в три колонки */
+@media (min-width:1001px){
+  .foot .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;grid-template-areas:"about nav motion";gap:24px 48px;align-items:start}
+  .foot .foot-about{grid-area:about;max-width:30em}
+  .foot nav{grid-area:nav;justify-content:center}
+  .foot .motion{grid-area:motion;width:auto;justify-content:flex-end}
+}
+@media (max-width:900px){
+  .pr-grid{grid-template-columns:1fr;gap:30px}
+  .fan-row{padding:14px 0 8px}
+  .fan-ph{--w:clamp(104px,28vw,150px);margin:0 -18px;border-radius:16px;box-shadow:0 0 0 4px #0E0B09,0 0 0 5px var(--line-2),0 26px 40px -20px rgba(0,0,0,.85)}
+  .fan-ph:nth-child(2){--w:clamp(118px,32vw,170px)}
+  .fan-ph:nth-child(1),.fan-ph:nth-child(3){--d:16px}
+  .fan-lbl{display:none}
+  .fan figcaption,.stack figcaption{font-size:13px}
+  .case-hero.split .wrap{grid-template-columns:1fr}
+  .case-hero.split .lead{margin-top:6px}
+  .fin-grid{grid-template-columns:1fr;gap:20px}
+  .pr-mgr-in{grid-template-columns:1fr;padding:24px 20px;gap:20px}
+  .pr-mgr-in > .btn{justify-self:start}
+}

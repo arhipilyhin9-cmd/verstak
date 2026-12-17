@@ -679,6 +679,8 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
         if (!$$('[data-orders] > [data-n]').some(el => el.dataset.n === explicit)) a.setAttribute('href', '#primery');
       }
       if (T.free && T.free[explicit]) $$('[data-free]').forEach(p => { p.textContent = T.free[explicit]; });
+      // the visitor's own trade goes to the middle of the phone fan
+      $$('[data-fan]').forEach(f => { const m = $$(':scope > [data-n]', f).find(a => a.dataset.n === explicit), mid = f.children[1]; if (m && mid && m !== mid) { if (m.compareDocumentPosition(mid) & 4) f.insertBefore(mid, m); else f.insertBefore(m, mid); } });
       // a visitor from one niche sees the matching hands-on case first
       const pt = $('[data-prtry]'); if (pt) { const m = $$('[data-prtry-n]', pt).filter(a => a.dataset.prtryN === explicit); if (m.length) $$('[data-prtry-n]', pt).forEach(a => { a.hidden = !m.includes(a); }); }
     }
@@ -791,4 +793,14 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
   addEventListener('resize', () => setNiche(niche, { first: true }));
   // lazy upgrade of lying screens
   addEventListener('load', () => $$('img[data-src]').forEach(i => { i.src = i.dataset.src; }));
+})();
+// v3 part 5b: a lone last card in a two-column grid stretches across the row (no hole on wide screens)
+(() => {
+  const mark = () => document.querySelectorAll('.works, .ord').forEach(g => {
+    const v = [...g.children].filter(el => !el.hidden);
+    v.forEach(el => el.classList.remove('solo'));
+    if (v.length % 2) v[v.length - 1].classList.add('solo');
+  });
+  mark();
+  document.addEventListener('click', e => { if (e.target.closest('[data-filter] button, [data-ex-btn]')) requestAnimationFrame(mark); });
 })();
