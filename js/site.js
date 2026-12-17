@@ -804,3 +804,63 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
   mark();
   document.addEventListener('click', e => { if (e.target.closest('[data-filter] button, [data-ex-btn]')) requestAnimationFrame(mark); });
 })();
+// v3 part 6: list of works like a news index - hover previews on the right, click pins (desktop), accordion on phones
+(() => {
+  const box = document.querySelector('[data-wl]'); if (!box) return;
+  const rows = [...box.querySelectorAll('.wl-row')], card = box.querySelector('[data-wl-card]'), cap = box.querySelector('[data-wl-cap]'), stamp = box.querySelector('[data-wl-stamp]'), list = box.querySelector('.wl-list');
+  const calm = () => document.documentElement.classList.contains('calm');
+  const wide = () => matchMedia('(min-width:1000px)').matches;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let pinned = rows.find(r => r.classList.contains('on')) || rows[0], shown = pinned, seq = 0, preloaded = false;
+  const preload = () => { if (preloaded) return; preloaded = true; rows.forEach(r => { const a = new Image(); a.src = r.dataset.d; const b = new Image(); b.src = r.dataset.m; }); };
+  function show(row) {
+    if (!row || row === shown) return;
+    shown = row; const id = ++seq, d = row.dataset;
+    card.href = d.href;
+    const layer = document.createElement('div'); layer.className = 'wl-layer';
+    layer.innerHTML = `<span class="wl-d"><img src="${d.d}" width="800" height="500" alt=""></span><span class="wl-m"><img src="${d.m}" width="390" height="844" alt=""></span>`;
+    const old = [...card.querySelectorAll('.wl-layer')];
+    const imgs = [...layer.querySelectorAll('img')];
+    card.insertBefore(layer, stamp);
+    const go = () => {
+      if (id !== seq) { layer.remove(); return; }
+      if (calm() || !layer.animate) { old.forEach(o => o.remove()); }
+      else {
+        layer.animate([{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => old.forEach(o => o.remove());
+        stamp.animate([{ transform: 'rotate(-14deg) scale(1.35)', opacity: 0 }, { transform: 'rotate(-14deg) scale(1)', opacity: 1 }], { duration: 300, delay: 90, easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'backwards' });
+      }
+      stamp.textContent = d.type === 'order' ? 'Заказ' : 'Пример';
+      stamp.classList.toggle('demo', d.type !== 'order');
+    };
+    Promise.race([Promise.all(imgs.map(i => i.decode ? i.decode().catch(() => {}) : 0)), new Promise(r => setTimeout(r, 260))]).then(go);
+    cap.innerHTML = `<small>${esc(d.nn)}, ${esc(d.city)}</small><h3>${esc(d.title)}</h3><p>${esc(d.th)}</p><p class="muted">${esc(d.price)}</p><a class="btn btn-main" href="${d.href}">Открыть проект</a>`;
+    if (!calm() && cap.animate) cap.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+  }
+  function pin(row) {
+    rows.forEach(r => { const on = r === row; r.classList.toggle('on', on); r.querySelector('.wl-b').setAttribute('aria-expanded', on); });
+    pinned = row; show(row);
+  }
+  rows.forEach(row => {
+    const b = row.querySelector('.wl-b');
+    row.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && wide()) { preload(); show(row); } });
+    b.addEventListener('focus', () => { if (wide()) show(row); });
+    b.addEventListener('click', () => {
+      if (wide()) { pin(row); return; }
+      const open = !row.classList.contains('on');
+      rows.forEach(r => { r.classList.toggle('on', r === row && open); r.querySelector('.wl-b').setAttribute('aria-expanded', r === row && open); });
+      if (open) pinned = row;
+    });
+  });
+  list.addEventListener('pointerleave', () => { if (wide()) show(pinned); });
+  // filter hid the pinned row: pin the first visible one
+  document.addEventListener('click', e => { if (!e.target.closest('[data-filter] button')) return; requestAnimationFrame(() => { if (pinned.hidden) { const v = rows.find(r => !r.hidden); if (v && wide()) pin(v); } }); });
+  // entrance: rows one after another, then the preview
+  if (!calm() && 'IntersectionObserver' in window && box.animate) {
+    const io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; io.disconnect();
+      rows.filter(r => !r.hidden).slice(0, 12).forEach((r, i) => r.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 60 + i * 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+      const pv = box.querySelector('.wl-prev'); pv.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 720, delay: 260, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+    }, { threshold: .15 });
+    io.observe(box);
+  }
+  if (!wide()) rows.forEach(r => { r.classList.remove('on'); r.querySelector('.wl-b').setAttribute('aria-expanded', 'false'); });
+})();
