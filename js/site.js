@@ -178,6 +178,7 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
       $$('[data-cap]').forEach(el => {
         const k = el.dataset.cap;
         if (k === 'href') { el.href = L.href; keepFrom(el); }
+        else if (k === 'try') { el.hidden = !L.try; if (L.try) { el.href = L.try; keepFrom(el); } }
         else el.textContent = L[k];
       });
     }
@@ -668,6 +669,8 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
         if (!$$('[data-orders] > [data-n]').some(el => el.dataset.n === explicit)) a.setAttribute('href', '#primery');
       }
       if (T.free && T.free[explicit]) $$('[data-free]').forEach(p => { p.textContent = T.free[explicit]; });
+      // a visitor from one niche sees the matching hands-on case first
+      const pt = $('[data-prtry]'); if (pt) { const m = $$('[data-prtry-n]', pt).filter(a => a.dataset.prtryN === explicit); if (m.length) $$('[data-prtry-n]', pt).forEach(a => { a.hidden = !m.includes(a); }); }
     }
   }
 
