@@ -335,7 +335,7 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     $$('.jtoggle button', js).forEach((b, i) => b.setAttribute('aria-pressed', i === 0));
     $$('[data-join-cap]').forEach(el => el.textContent = J.cap);
     layoutJoin(true);
-    if (n === 'cvety') petals.prepare(); else petals.hide();
+    petals.hide();
     if (js.dataset.played && !reduce) { clearTimeout(js._t); js._t = setTimeout(() => { const r = js.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) $$('.jtoggle button', js)[1].click(); }, 650); }
   }
   function layoutJoin(raw) {
@@ -489,16 +489,7 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
       const n = js.dataset.niche, wasRaw = js.classList.contains('raw');
       stopScene();
       if (i === 1 && wasRaw && !reduce && n === 'avto') { wheel.run(); return; }
-      if (i === 1 && wasRaw && !reduce && n === 'cvety') {
-        pillAt(1);
-        if (petals.frames) { petals.run(true); return; }
-        // the petals are still loading: wait a little, then open them (or just show the site)
-        const id = scene.id; petals.prepare();
-        const go = () => { if (id !== scene.id || js.dataset.niche !== 'cvety' || !js.classList.contains('raw')) return; clearTimeout(t); petals.size(); petals.run(true); };
-        const t = setTimeout(() => { if (id === scene.id && js.classList.contains('raw')) reveal(); }, 4000);
-        petals.whenReady(go); return;
-      }
-      if (i === 0 && !wasRaw && !reduce && n === 'cvety' && petals.frames) { pillAt(0); js.classList.add('raw'); placeJoin(true); petals.run(false); return; }
+      // cvety: the paper petals were removed (18.12), the photo goes into the phone like in other trades
       if (i === 1) reveal(); else { js.classList.add('raw'); placeJoin(true); }
       pillAt(i);
       if (n === 'avto') wheel.park();
@@ -507,7 +498,7 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     addEventListener('resize', () => { layoutJoin(js.classList.contains('raw')); if (petals.frames) { petals.size(); petals.draw(js.classList.contains('raw') ? 0 : petals.N - 1); } });
     // load scene assets when the block gets near, play once when it is in view
     if ('IntersectionObserver' in window) {
-      const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.disconnect(); petals.preload(); wheel.load(); if (js.dataset.niche === 'cvety') petals.prepare(); } }), { rootMargin: '900px 0px' });
+      const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.disconnect(); wheel.load(); } }), { rootMargin: '900px 0px' });
       near.observe(js);
     }
     if (!reduce && 'IntersectionObserver' in window) {
