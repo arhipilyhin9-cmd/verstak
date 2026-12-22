@@ -68,6 +68,7 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     lbOpener = b;
     lbImg.alt = b.dataset.alt || '';
     lbImg.src = b.dataset.src;
+    lb.classList.toggle('wide', 'wide' in b.dataset);
     lb.showModal();
     document.body.classList.add('lb-open');
   }));

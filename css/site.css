@@ -1664,3 +1664,33 @@ html.calm .gs,html.calm .gs-m,html.calm .gal-light i,html.calm .gt-im{transition
   .gt-t{font-size:12px}
   .gi-more ul{grid-template-columns:1fr}
 }
+
+/* two reviews: the lead one (wide screenshot) and a compact second one */
+.rev-w{grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);grid-template-areas:"q shot" "q proj" "acts proj";column-gap:64px;row-gap:28px;grid-template-rows:auto auto 1fr}
+.rev-w.no-proj{grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);grid-template-areas:"q shot" "acts shot";grid-template-rows:auto 1fr}
+.rev-w .rev-q blockquote p{font-size:clamp(23px,2.05vw,33px);line-height:1.26;max-width:27em}
+.rp-img{aspect-ratio:1200/640}
+.rp-img img{object-position:top}
+.rev-w .shotbtn .zoom{margin-top:12px}
+@media (min-width:901px){.rev-w .rev-proj,.rev-2 .rev-proj{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center}.rev-w .rev-proj .rp-k,.rev-2 .rev-proj .rp-k{margin-top:0}}
+.rp-t{display:block}
+.rev-grid.rev-2{grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);grid-template-areas:"q proj" "acts proj";grid-template-rows:auto 1fr;column-gap:64px;row-gap:26px;margin-top:64px;padding-top:56px;border-top:1px solid var(--paper-line)}
+.rev-2 .rev-q blockquote{margin:0}
+.rev-2 .rev-q blockquote p{font-size:clamp(22px,1.85vw,29px);line-height:1.28;max-width:30em}
+.rev-2 .rev-acts{align-items:center}
+.rev-open{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:zoom-in}
+dialog.lb.wide{max-width:min(94vw,1240px)}
+@media (max-width:900px){
+  .rev-grid.rev-w{grid-template-columns:minmax(0,1fr);grid-template-areas:"q" "shot" "proj" "acts";grid-template-rows:none}
+  .rev-grid.rev-w.no-proj{grid-template-areas:"q" "shot" "acts"}
+  .rev-w .rev-shot{max-width:none}
+  .rev-grid.rev-2{grid-template-columns:minmax(0,1fr);grid-template-areas:"q" "proj" "acts";margin-top:44px;padding-top:40px;row-gap:24px}
+  .rev-2 .rev-proj{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center}
+  .rev-2 .rev-proj .rp-k{margin-top:0}
+  .rev-2 .rev-proj .rp-d,.rev-2 .rev-proj .rp-k{display:none}
+  .rev-2 .rev-proj .rp-img{border-radius:12px}
+  .rev-2 .rev-proj .rp-img{aspect-ratio:4/3}
+  .rev-2 .rev-proj .rp-tags{margin-top:6px}
+}
+@media (max-width:760px){dialog.lb.wide{overflow-x:auto;border-radius:14px}dialog.lb.wide img{max-width:none;width:860px}dialog.lb.wide .lb-x{position:fixed;top:14px;right:14px}}
+.rev-proj .rp-img img{height:100%;object-position:top}
