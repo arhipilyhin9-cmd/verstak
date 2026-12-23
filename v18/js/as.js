@@ -1,0 +1,196 @@
+/* Примерка: фото, название и дело владельца на первом экране, всё остаётся на его устройстве */
+(() => {
+  const $ = (s, e) => e.querySelector(s), $$ = (s, e) => [...e.querySelectorAll(s)], calm = () => document.documentElement.classList.contains('calm');
+  document.querySelectorAll('[data-fit]').forEach(f => {
+    const file = $('[data-fit-file]', f), go = $('[data-fit-go]', f), inp = $$('[data-fit-in]', f), up = $('.up span', f), looks = $$('[data-look-b]', f), LN = { 1: 'тёмный', 2: 'светлый', 3: 'яркий' }; let url = '', own = false;
+    const val = k => $(`[data-fit-in=${k}]`, f).value.trim();
+    const set = () => { $$('[data-fit-name]', f).forEach(e => { e.textContent = val('name') || 'Ваше название'; }); $$('[data-fit-job]', f).forEach(e => { e.textContent = val('job') || $('[data-fit-in=job]', f).placeholder; }); };
+    const fade = (e, a, d) => { if (!calm() && e.animate) e.animate([{ opacity: a }, { opacity: 1 }], { duration: d }); };
+    inp.forEach(i => i.addEventListener('input', set));
+    file.addEventListener('change', () => { const x = file.files[0]; if (!x) return; const u = URL.createObjectURL(x), t = new Image(); t.onload = () => { $$('[data-fit-img]', f).forEach(i => { i.src = u; fade(i, 0, 500); }); if (url) URL.revokeObjectURL(url); url = u; own = true; up.textContent = 'Выбрать другое фото'; }; t.onerror = () => { URL.revokeObjectURL(u); up.textContent = 'Это фото не открылось, попробуйте JPG или PNG'; }; t.src = u; });
+    looks.forEach(b => b.addEventListener('click', () => { f.dataset.look = b.dataset.lookB; looks.forEach(x => x.setAttribute('aria-pressed', x === b)); $$('.fs', f).forEach(s => fade(s, .3, 320)); }));
+    go.addEventListener('click', () => { const n = val('name'), j = val('job'); go.dataset.setmsg = `Здравствуйте, Архип! ${n ? `Меня интересует сайт для "${n}"` : 'Меня интересует сайт'}${j ? `, занимаемся: ${j.replace(/^./, c => c.toLowerCase())}` : ''}. Понравился ${LN[f.dataset.look]} стиль. Хочу бесплатный пример на своих фотографиях, фото пришлю следующим сообщением.`; });
+  });
+  const m = document.querySelector('.mnu'); if (m) { document.addEventListener('click', e => { if (m.open && (!m.contains(e.target) || e.target.closest('a'))) m.open = false; }); document.addEventListener('keydown', e => { if (e.key === 'Escape') m.open = false; }); }
+})();
+/* Обложка "Верстака": сайт висит разобранным на детали и собирается на глазах */
+(() => {
+  'use strict';
+  const root = document.querySelector('[data-as]'); if (!root) return;
+  const DATA = JSON.parse(root.querySelector('script[type="application/json"]').textContent), W = DATA.works, base = DATA.base;
+  const $ = (s, e = root) => e.querySelector(s), $$ = (s, e = root) => [...e.querySelectorAll(s)];
+  const stage = $('.as-st'), rows = $$('.as-row'), bToggle = $('[data-as-toggle]'), lbTog = $('[data-as-toggle] span'), open = $('[data-as-open]'), note = $('[data-as-note]'), who = $('[data-as-who]'), tags = $('.as-tags');
+  const calm = () => document.documentElement.classList.contains('calm');
+  const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const mob = () => innerWidth <= 1000;
+  const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t;
+  const io3 = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out4 = t => 1 - Math.pow(1 - t, 4);
+  const back = t => { const c = 1.35, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u };
+  const NAT = { d: [1440, 1040], m: [390, 800] };
+  // уровни деталей над листом, px макета
+  const LV = { d: [0, 110, 240, 380, 510], m: [0, 62, 140, 214, 286] };
+  const cache = {};
+  const load = src => cache[src] || (cache[src] = new Promise(ok => { const i = new Image(); i.decoding = 'async'; i.onload = () => (i.decode ? i.decode() : Promise.resolve()).then(ok, ok); i.onerror = ok; i.src = base + src; }));
+  const P = (s, f, v) => `_parts/${s}/${f}-${v}.webp`;
+  let view = mob() ? 'm' : 'd', k = 1, cur = null, old = null, idx = 0, raf = 0, last = 0;
+  // e - насколько разобран (0..1), a - поза (0 прямо, 1 изометрия), всё живёт в одном цикле кадров
+  const mouse = { x: 0, y: 0, tx: 0, ty: 0 }, spin = { x: 0, z: 0, tx: 0, tz: 0 };
+
+  class Site {
+    constructor(i, v) {
+      const w = W[i], g = w[v], [NW, NH] = NAT[v]; this.i = i; this.v = v; this.g = g; this.t = 0; this.e = 1; this.a = 1; this.o = 0; this.pan = 0; this.flat = 0; this.up = 0; this.th = [];
+      const box = this.el = document.createElement('div'); box.className = 'as-box'; box.style.opacity = 0;
+      const el = this.sc = document.createElement('div'); el.className = 'as-s as-' + v; el.style.cssText = `width:${NW}px;height:${NH}px`; box.append(el);
+      const at = base + P(w.slug, 'parts', v), R = v === 'd' ? 18 : 38, pos = q => `width:${q[2]}px;height:${q[3]}px;left:${q[0]}px;top:${q[1]}px`, rad = q => { const l = q[0] <= 1, r = q[0] + q[2] >= NW - 1, t = q[1] <= 1, b = q[1] + q[3] >= NH - 1; return `;border-radius:${[t && l, t && r, b && r, b && l].map(x => x ? R + 'px' : '0').join(' ')}`; };
+      el.innerHTML = `<div class="as-slab"></div><div class="as-base" style="background-image:url(${base + P(w.slug, 'base', v)})"></div>` +
+        g.p.map(q => `<i class="as-sh" style="${pos(q)}"></i>`).join('') +
+        g.p.map(q => `<div class="as-p" style="${pos(q)};background-image:url(${at});background-size:${g.a[0]}px ${g.a[1]}px;background-position:-${q[4]}px -${q[5]}px${rad(q)}"></div>`).join('') +
+        `<div class="as-full"><img alt="" src="${base + P(w.slug, 'full', v)}" width="${NW}" height="${g.f}"></div>` + (v === 'd' ? `<div class="as-ph"><img alt="" src="${base + P(w.slug, 'full', 'm')}" width="390" height="${w.m.f}"></div>` : '');
+      this.ps = $$('.as-p', el); this.sh = $$('.as-sh', el); this.full = $('.as-full', el); this.img = $('img', this.full); this.ph = $('.as-ph', el); this.phi = this.ph && $('img', this.ph);
+      // порядок посадки: снизу вверх по уровням, внутри уровня слева направо
+      const ord = g.p.map((q, j) => [q[6] * 10000 + q[1] + q[0] * .4, j]).sort((a, b) => a[0] - b[0]); this.d = []; ord.forEach(([, j], n) => { this.d[j] = n / Math.max(1, ord.length - 1); });
+      stage.prepend(box);
+    }
+    ready() { const s = W[this.i].slug; return Promise.all([load(P(s, 'base', this.v)), load(P(s, 'parts', this.v))]); }
+    draw() {
+      const { g, v } = this, L = LV[v], [NW, NH] = NAT[v], a = this.a, desk = v === 'd';
+      const rx = (desk ? 55 : 56) * a + spin.x * a - mouse.y * (desk ? 3.2 : 0) * (1 - a), rz = (desk ? -36 : -38) * a + spin.z * a, ry = mouse.x * (desk ? 5 : 0) * (1 - a) + mouse.x * 3 * a;
+      const s = k * mix(1, desk ? .9 : .87, a), dx = (desk ? -10 : -4) * a * k, dy = (desk ? 165 : 48) * a * k + this.up;
+      this.sc.style.transform = `translate(-50%,-50%) perspective(${desk ? 3400 : 1500}px) translate3d(${dx}px,${dy}px,0) scale(${s}) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)`;
+      this.el.style.opacity = this.o;
+      for (let j = 0; j < g.p.length; j++) {
+        const q = g.p[j], dl = this.d[j] * .5, t = clamp((this.e * 1.5 - dl)), ez = this.fall ? Math.abs(1 - back(1 - t)) * (t < .999 ? 1 : 1) : io3(t);
+        const z = L[q[6]] * ez + (this.lift ? this.lift[j] || 0 : 0), dr = this.drop ? this.drop[j] : 0;
+        const cx = (q[0] + q[2] / 2 - NW / 2) * .05 * ez, cy = (q[1] + q[3] / 2 - NH / 2) * .05 * ez;
+        this.ps[j].style.transform = `translate3d(${cx}px,${cy}px,${z + dr * 420 + .5}px)`; this.ps[j].style.opacity = dr > .002 ? 1 - dr : ""; const th = Math.round(clamp(z / 60) * 20) / 20; if (this.th[j] !== th) { this.th[j] = th; this.ps[j].style.setProperty('--th', th); }
+        const sz = Math.max(0, z) / L[4];
+        this.sh[j].style.transform = `translate3d(${cx - sz * (desk ? 70 : 26)}px,${cy + sz * (desk ? 60 : 24)}px,.3px)`; this.sh[j].style.opacity = clamp(sz * 3) * (1 - dr) * (1 - sz * .5);
+      }
+      this.full.style.opacity = this.flat; this.full.style.visibility = this.flat > 0 ? 'visible' : 'hidden';
+      this.img.style.transform = `translate3d(0,${-this.pan}px,0)`;
+      if (this.ph) { const q = this.pp || 0; this.ph.style.opacity = clamp(q * 1.6); this.ph.style.visibility = q > .001 ? 'visible' : 'hidden'; this.ph.style.transform = `translate3d(${(1 - q) * -160}px,${(1 - q) * 220}px,${60 + (1 - q) * 380}px) rotateZ(${(1 - q) * -9}deg)`; const mx = Math.max(0, W[this.i].m.f - 800); this.phi.style.transform = `translate3d(0,${-Math.min(mx, this.pan * .62)}px,0)`; }
+    }
+    kill() { this.el.remove(); }
+  }
+
+  // ---- кадры ----
+  const jobs = new Set();
+  function run(ms, fn, done, ease = t => t) { const j = { t: 0, ms: calm() ? 1 : ms, fn, done, ease }; jobs.add(j); wake(); return j; }
+  function wake() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  function tick(now) {
+    const dt = Math.min(48, now - last); last = now; let live = false;
+    jobs.forEach(j => { if (!jobs.has(j)) return; j.t += dt; const p = clamp(j.t / j.ms); j.fn(j.ease(p)); if (p >= 1) { jobs.delete(j); j.done && j.done(); } });
+    const f = 1 - Math.pow(.0016, dt / 1000);
+    for (const [o, a, b] of [[mouse, 'x', 'tx'], [mouse, 'y', 'ty'], [spin, 'x', 'tx'], [spin, 'z', 'tz']]) { const d = o[b] - o[a]; if (Math.abs(d) > .002) { o[a] += d * f; live = true; } else o[a] = o[b]; }
+    old && old.draw(); cur && cur.draw(); if (manual) placeTags();
+    raf = (jobs.size || live) && !document.hidden ? requestAnimationFrame(tick) : 0;
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+
+  // ---- сценарий ----
+  let token = 0, manual = false, timer = 0, seen = true, hold = false, userAt = 0;
+  const later = (ms, fn) => { clearTimeout(timer); const t = token; timer = setTimeout(() => { if (t === token) fn(); }, ms); };
+  const stop = () => { jobs.clear(); clearTimeout(timer); token++; };
+  function info(i) {
+    idx = i; const w = W[i]; rows.forEach((r, j) => { r.classList.toggle('on', j === i); r.setAttribute('aria-current', j === i ? 'true' : 'false'); });
+    if (note) note.textContent = w.note; if (who) who.textContent = w.title + ', ' + w.city; if (open) open.href = w.href;
+    root.style.setProperty('--amb', w.amb); const r = rows[i], box = r && r.parentElement.closest('.as-list');
+    if (r && box && box.scrollWidth > box.clientWidth + 4) box.scrollTo({ left: r.offsetLeft - (box.clientWidth - r.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' });
+  }
+  function setBar(ms) { const r = rows[idx]; if (!r) return; rows.forEach(x => x.style.removeProperty('--run')); if (!ms || calm()) return; r.style.setProperty('--run', ms + 'ms'); r.classList.remove('run'); void r.offsetWidth; r.classList.add('run'); }
+  function land(s, ms, then) { // сборка: детали садятся, лист встаёт лицом
+    s.fall = true; const e0 = s.e, a0 = s.a, u0 = s.up;
+    run(ms, t => { s.e = mix(e0, 0, clamp(t / .86)); s.a = mix(a0, 0, io3(clamp((t - .12) / .88))); s.up = mix(u0, 0, out4(t)); }, () => { s.fall = false; run(160, t => { s.flat = t; }, then); });
+    if (s.ph) { const q0 = s.pp || 0; run(ms + 160, t => { s.pp = mix(q0, 1, out4(clamp((t - .55) / .45))); }); }
+  }
+  function lift(s, ms, then, a1 = 1) { // разборка
+    s.fall = false; s.flat = 0; const e0 = s.e, a0 = s.a, p0 = s.pan, q0 = s.pp || 0; if (q0) run(360, t => { s.pp = q0 * (1 - io3(t)); });
+    const go = () => run(ms, t => { s.a = mix(a0, a1, io3(clamp(t / .9))); s.e = mix(e0, 1, clamp((t - .08) / .92)); }, then);
+    if (p0 > 1) { s.flat = 1; run(Math.min(420, 160 + p0 * .3), t => { s.pan = mix(p0, 0, io3(t)); }, () => { s.flat = 0; go(); }); } else go();
+  }
+  function pan(s) { // листает сайт, как человек
+    const max = Math.max(0, s.g.f - NAT[s.v][1]), step = NAT[s.v][1] * .62, way = []; let y = 0; while (y < max - 40 && way.length < 2) { y = Math.min(max, y + step); way.push(y); }
+    const t0 = token, next = () => { if (t0 !== token) return; if (!way.length) return later(900, auto); const a = s.pan, b = way.shift(); run(1150, t => { s.pan = mix(a, b, t); }, () => later(620, next), io3); };
+    next();
+  }
+  function auto() { if (hold || manual || calm() || !seen || Date.now() - userAt < 5000) return later(1400, auto); go((idx + 1) % W.length, { slow: true }); }
+  function rest(s) { root.classList.add('as-done'); if (calm()) return; setBar(900 + 2 * 1770 + 900); later(900, () => pan(s)); }
+
+  function go(i, { slow = false, first = false } = {}) {
+    if (!first && cur && i === cur.i && cur.v === view && !manual) return;
+    stop(); setManual(false); info(i); setBar(0); root.classList.remove('as-done');
+    const n = new Site(i, view), t = token; n.pp = calm() ? 1 : 0; if (old) old.kill(); old = cur; cur = n;
+    n.e = 1; n.a = slow || first ? 1 : .55; n.o = 0; if (!slow && !first) n.e = .7;
+    if (calm()) { n.e = n.a = 0; n.flat = 1; n.o = 1; n.draw(); old && old.kill(); old = null; return; }
+    if (old) { // прежний сайт разлетается и уходит
+      const o = old, a0 = o.a, e0 = o.e, q0 = o.pp || 0; o.flat = 0; o.pan = 0; o.fall = false; o.el.classList.add('out');
+      run(slow ? 620 : 380, t => { o.pp = q0 * (1 - clamp(t * 1.6)); o.e = mix(e0, 1, t); o.a = mix(a0, slow ? 1 : .4, io3(t)); o.o = 1 - clamp((t - .35) / .65); o.up = -t * 120 * k; }, () => { o.kill(); if (old === o) old = null; });
+    }
+    n.draw();
+    n.ready().then(() => {
+      if (t !== token) return; root.classList.add('as-on');
+      if (first || slow) { // сначала пустой лист, на него сверху прилетают детали и зависают
+        n.drop = n.g.p.map(() => 1); const N = n.g.p.length, D = first ? 1250 : 900;
+        run(first ? 700 : 420, x => { n.o = x; n.up = (1 - out4(x)) * 90 * k; });
+        run(D, x => { for (let j = 0; j < N; j++) n.drop[j] = 1 - out4(clamp((x - n.d[j] * .55) / .45)); }, () => { n.drop = null; later(first ? 520 : 260, () => land(n, first ? 1350 : 1150, () => rest(n))); });
+      } else { run(220, x => { n.o = x; }); land(n, 760, () => rest(n)); }
+      const nx = W[(i + 1) % W.length].slug; setTimeout(() => { load(P(nx, 'base', view)); load(P(nx, 'parts', view)); }, 1500);
+    });
+  }
+
+  // ---- разобрать руками ----
+  function setManual(on) {
+    if (manual === on) return; manual = on; root.classList.toggle('as-open', on); if (lbTog) lbTog.textContent = on ? 'Собрать сайт' : 'Разобрать сайт'; bToggle && bToggle.setAttribute('aria-pressed', on);
+    if (!on) { spin.tx = spin.tz = 0; tagEls.forEach(t => t.m.remove()); tags.innerHTML = ''; tagEls = []; }
+  }
+  let tagEls = [];
+  function makeTags() {
+    const w = W[cur.i], T = (w.tags && w.tags[cur.v]) || []; tags.innerHTML = '';
+    tagEls = T.map(([j, side, dx, dy, txt]) => { const el = document.createElement('div'); el.className = 'as-tag ' + side; el.innerHTML = '<i></i><b></b>'; $('b', el).textContent = txt; tags.append(el); const m = document.createElement('u'); m.style.cssText = `position:absolute;width:1px;height:1px;left:${dx * 100}%;top:${dy * 100}%`; cur.ps[j].append(m); return { el, m }; });
+    requestAnimationFrame(() => tagEls.forEach((t, n) => setTimeout(() => t.el.classList.add('on'), 120 * n)));
+  }
+  function placeTags() {
+    if (!tagEls.length) return; const b = stage.getBoundingClientRect();
+    tagEls.forEach(t => { const r = t.m.getBoundingClientRect(); const x = r.left - b.left, L = t.b || (t.b = $('b', t.el)); t.el.style.transform = `translate(${x}px,${r.top - b.top}px)`; const w = L.offsetWidth, l0 = x + (t.el.classList.contains('v') ? 26 - w : -26), off = Math.min(0, stage.clientWidth - 10 - (l0 + w)) || Math.max(0, 10 - l0); L.style.marginLeft = off + 'px'; L.style.marginRight = -off + 'px'; });
+  }
+  function toggle() {
+    if (!cur) return; userAt = Date.now(); const s = cur;
+    if (!manual) { stop(); if (old) { old.kill(); old = null; } s.o = 1; s.drop = null; s.up = 0; setBar(0); setManual(true); root.classList.remove('as-done'); if (calm()) { s.flat = 0; s.pan = 0; s.pp = 0; s.e = s.a = 1; s.draw(); makeTags(); placeTags(); return; } lift(s, 950, makeTags); }
+    else { stop(); setManual(false); land(s, 1050, () => { userAt = Date.now(); rest(s); }); if (calm()) { s.e = s.a = 0; s.flat = s.pp = 1; s.draw(); } }
+  }
+  bToggle && bToggle.addEventListener('click', toggle);
+
+  // ---- список работ ----
+  let hv = 0;
+  rows.forEach((r, i) => {
+    if (fine) { r.addEventListener('pointerenter', () => { clearTimeout(hv); hv = setTimeout(() => { hold = true; userAt = Date.now(); go(i); }, 90); }); r.addEventListener('focus', () => go(i)); }
+    else r.addEventListener('click', e => { if (i !== idx) { e.preventDefault(); userAt = Date.now(); go(i); } });
+  });
+  const list = $('.as-list'); fine && list && list.addEventListener('pointerleave', () => { clearTimeout(hv); hold = false; userAt = Date.now(); });
+
+  // ---- мышь и палец ----
+  if (fine) {
+    root.addEventListener('pointermove', e => { const b = root.getBoundingClientRect(); mouse.tx = clamp((e.clientX - b.left) / b.width) * 2 - 1; mouse.ty = clamp((e.clientY - b.top) / b.height) * 2 - 1; if (!calm()) wake(); });
+    root.addEventListener('pointerleave', () => { mouse.tx = mouse.ty = 0; wake(); });
+  }
+  let dr = null;
+  stage.addEventListener('pointerdown', e => { if (e.target.closest('button,a')) return; dr = { x: e.clientX, y: e.clientY, sx: spin.tx, sz: spin.tz, m: 0 }; });
+  addEventListener('pointermove', e => { if (!dr) return; const dx = e.clientX - dr.x, dy = e.clientY - dr.y; dr.m = Math.max(dr.m, Math.hypot(dx, dy)); if (manual) { spin.tz = clamp(dr.sz - dx * .18, -42, 60); spin.tx = clamp(dr.sx - (e.pointerType === 'mouse' ? dy * .12 : 0), -26, 14); userAt = Date.now(); wake(); } }, { passive: true });
+  addEventListener('pointerup', e => {
+    if (!dr) return; const dx = e.clientX - dr.x, dy = e.clientY - dr.y, m = dr.m; dr = null;
+    if (m < 8) return toggle();
+    if (!manual && Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.4) { userAt = Date.now(); go((idx + (dx < 0 ? 1 : -1) + W.length) % W.length); }
+  });
+  addEventListener('pointercancel', () => { dr = null; });
+
+  // ---- размер ----
+  function fit() {
+    const v = mob() ? 'm' : 'd', b = stage.getBoundingClientRect(), cs = getComputedStyle(stage); k = parseFloat(cs.getPropertyValue('--sw')) ? (b.width * parseFloat(cs.getPropertyValue('--sw'))) / NAT[v][0] : b.width / NAT[v][0];
+    const hk = b.height * (parseFloat(cs.getPropertyValue('--sh')) || .9) / NAT[v][1]; k = Math.min(k, hk); stage.style.setProperty('--k', k);
+    if (v !== view) { view = v; stop(); if (old) { old.kill(); old = null; } const c = cur; cur = null; c && c.kill(); go(idx, { first: true }); } else { cur && cur.draw(); if (manual) placeTags(); }
+  }
+  new ResizeObserver(fit).observe(stage);
+  new IntersectionObserver(([x]) => { seen = x.isIntersecting; root.classList.toggle('as-off', !seen); if (!seen && !manual) { hold = false; } }, { threshold: .15 }).observe(stage);
+  window.__as = { go, toggle, get cur() { return cur; }, stop, draw: () => cur.draw() };
+  view = mob() ? 'm' : 'd'; fit(); go(DATA.start || 0, { first: true });
+})();
