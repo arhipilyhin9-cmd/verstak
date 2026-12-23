@@ -36,7 +36,7 @@
     file.addEventListener('change', () => { const x = file.files[0]; if (!x) return; const u = URL.createObjectURL(x), t = new Image(); t.onload = () => { f.classList.remove('empty'); f.classList.toggle('bright', light(t)); imgs.forEach(i => { i.src = u; fade(i, 0, 500); }); if (url) URL.revokeObjectURL(url); url = u; up.textContent = 'Выбрать другое фото'; if (!chosen) { const o = kinds.find(b => b.dataset.fitK === 'other'); if (o) kind(o); } set(); }; t.onerror = () => { URL.revokeObjectURL(u); up.textContent = 'Это фото не открылось, попробуйте JPG или PNG'; }; t.src = u; });
     $$('[data-fit-pick]', f).forEach(b => b.addEventListener('click', () => file.click()));
     looks.forEach(b => b.addEventListener('click', () => { f.dataset.look = b.dataset.lookB; looks.forEach(x => x.setAttribute('aria-pressed', x === b)); $$('.fs', f).forEach(s => fade(s, .3, 320)); fresh(); }));
-    go.addEventListener('click', () => { const n = val('name'), j = val('job') || (chosen && demo.job !== 'Ваше дело' ? demo.job : ''); go.dataset.setmsg = `Здравствуйте, Архип! ${n ? `Меня интересует сайт для "${n}"` : 'Меня интересует сайт'}${j ? `, занимаемся: ${j.replace(/^./, c => c.toLowerCase())}` : ''}. Понравился ${LN[f.dataset.look]} стиль. Хочу бесплатный пример на своих фотографиях, фото пришлю следующим сообщением.`.replace(/\u00a0/g, ' '); });
+    go.addEventListener('click', () => { const n = val('name'), j = val('job') || (chosen && demo.job !== 'Ваше дело' ? demo.job : ''); go.dataset.setmsg = `Здравствуйте, Архип! ${n ? `Меня интересует сайт для "${n}"` : 'Меня интересует сайт'}${j ? `, наше дело: ${j.replace(/^./, c => c.toLowerCase())}` : ''}. Понравился ${LN[f.dataset.look]} стиль. Хочу бесплатный пример на своих фотографиях, фото пришлю следующим сообщением.`.replace(/\u00a0/g, ' '); });
     {
       const de = document.documentElement, still = de.classList.contains('calm'), soft = de.classList.contains('soft'), job = eds.filter(e => e.dataset.fitEd === 'job'), btns = $$('.fs-h i', f), view = $('.fit-v', f), wait = ms => new Promise(r => setTimeout(r, ms));
       let tok = 0, busy = false, hands = false, seen = false, k = 0; const reel = kinds.filter(b => b.dataset.fitK !== 'other'); while (reel.length && reel[0].getAttribute('aria-pressed') !== 'true') reel.push(reel.shift());
@@ -286,4 +286,61 @@
   // всё, что уже проскочили (переход по ссылке вниз), показываем сразу
   addEventListener('scroll', () => { clearTimeout(io.t); io.t = setTimeout(() => $$('.mo').forEach(e => { if (e.getBoundingClientRect().bottom < 0) { e.classList.remove('mo'); io.unobserve(e); } }), 160); }, { passive: true });
   addEventListener('beforeprint', () => $$('.mo').forEach(e => e.classList.remove('mo')));
+})();
+
+/* Написать: лист с готовым сообщением открывается на месте из любой части страницы. Без скрипта ссылки ведут в конец страницы */
+(() => {
+  'use strict';
+  const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [...e.querySelectorAll(q)], de = document.documentElement;
+  $$('[data-works-more]').forEach(b => { b.previousElementSibling.classList.add('few'); b.addEventListener('click', () => { const w = b.previousElementSibling, n = w.children[4]; w.classList.remove('few'); b.remove(); n && n.focus({ preventScroll: true }); }); });
+  const dlg = $('[data-wr]'), fab = $('[data-wr-f]'); if (!dlg || !dlg.showModal || !window.VR) return;
+  const ta = $('.wr-ta', dlg), note = $('[data-wr-n]', dlg), cp = $('[data-wr-c]', dlg), note0 = note.textContent, calm = de.classList.contains('calm');
+  // пришли из чата, где уже идёт разговор: проще вернуться туда
+  const src = { avito: 'с Авито', max: 'из MAX' }[VR.from()];
+  if (src && !(src === 'из MAX' && $('[data-ch=max]'))) { $$('[data-from-note]').forEach(n => { n.textContent = `Пришли ${src}? Скопируйте текст и вернитесь в наш чат, отвечу там.`; n.hidden = false; }); dlg.classList.add('back'); }
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, Math.max(120, innerHeight * .34)) + 'px'; };
+  let pushed = false, hiding = 0;
+  VR.open = () => {
+    if (dlg.open) return; clearTimeout(hiding); dlg.classList.remove('out'); ta.value = VR.msg(); note.textContent = note0; note.classList.remove('ok'); cp.textContent = 'Скопировать текст';
+    dlg.showModal(); de.classList.add('wr-on'); grow(); ta.scrollTop = 0; dlg.scrollTop = 0; try { history.pushState({ wr: 1 }, ''); pushed = true; } catch (e) {} upd();
+  };
+  const hide = () => { if (!dlg.open) return; dlg.classList.add('out'); hiding = setTimeout(() => { dlg.close(); dlg.classList.remove('out'); de.classList.remove('wr-on'); upd(); }, calm ? 0 : 200); };
+  const close = () => { if (pushed) { pushed = false; history.back(); } hide(); };
+  addEventListener('popstate', () => { if (dlg.open) { pushed = false; hide(); } });
+  dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
+  dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-wr-x]')) close(); });
+  ta.addEventListener('input', () => { VR.set(ta.value.trim()); grow(); });
+  document.addEventListener('vr:sent', e => { if (!dlg.open) return; const { ch, ok } = e.detail; note.classList.add('ok'); note.textContent = ch === 'tg' || ch === 'wa' ? 'Чат открывается, текст уже в поле сообщения. Осталось отправить.' : ok ? 'Текст скопирован. В чате задержите палец на поле сообщения и нажмите "Вставить".'.replace('задержите палец на поле сообщения и нажмите "Вставить"', matchMedia('(hover:hover)').matches ? 'нажмите Ctrl+V и отправьте' : 'задержите палец на поле сообщения и нажмите "Вставить"') : 'Чат открывается. Скопировать текст не вышло, выделите его выше вручную.'; });
+  cp.addEventListener('click', () => VR.copy(VR.msg()).then(ok => { cp.textContent = ok ? 'Текст скопирован' : 'Выделите текст вручную'; if (!ok) { ta.focus(); ta.select(); } }));
+  document.addEventListener('click', e => { const a = e.target.closest('a[href="#svyaz"]'); if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey) return; e.preventDefault(); const go = fab.classList.contains('sum') && a === fab && $('[data-cfg-go]'); go ? go.click() : VR.open(); });
+  // клавиатура телефона не должна закрывать лист
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => dlg.style.setProperty('--kb', Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px'));
+
+  // ---- кнопка под рукой: есть, пока на экране нет другой такой же ----
+  const seen = new Set(), t = $('[data-wr-t]', fab); let cfg = null, typing = false, soon = () => {}, fw = 0;
+  function upd() {
+    const on = !seen.size && !typing && !dlg.open; fab.classList.toggle('on', on); fab.tabIndex = on ? 0 : -1;
+    const sum = !!cfg, txt = sum ? 'Обсудить сайт ' + $('[data-out-once]', cfg).textContent.replace(/ /g, '\u00a0') : 'Написать'; fab.classList.toggle('sum', sum); if (t.textContent !== txt) { t.textContent = txt; fw = 0; fab.classList.remove('min'); }
+    if (on) soon();
+  }
+  const io = new IntersectionObserver(es => { es.forEach(x => x.isIntersecting ? seen.add(x.target) : seen.delete(x.target)); upd(); }, { threshold: .7 });
+  $$('.top .write, main a.btn[href="#svyaz"], [data-cfg-go]').forEach(e => io.observe(e));
+  const end = $('.fin-r .ch'); if (end) new IntersectionObserver(([x]) => { x.isIntersecting || x.boundingClientRect.top < 0 ? seen.add(end) : seen.delete(end); upd(); }, { rootMargin: '0px 0px 40px 0px' }).observe(end);
+  $$('[data-cfg]').forEach(c => { new IntersectionObserver(([x]) => { cfg = x.isIntersecting ? c : null; upd(); }, { rootMargin: '-45% 0px -45% 0px' }).observe($('.cfg-main', c)); c.addEventListener('change', () => setTimeout(upd)); });
+  // не закрываем собой чужие кнопки: над ними сжимается до значка, над мелкими уходит
+  const CTRL = 'a,button,input,select,textarea,summary,label,[role=button]'; let ct = 0;
+  const under = (x, y) => { for (const e of document.elementsFromPoint(x, y)) { if (fab.contains(e)) continue; const q = e.closest(CTRL); if (!q) return null; const r = q.getBoundingClientRect(); return r.height <= 130 ? r : null; } return null; };
+  const clear = () => {
+    ct = 0; if (!fab.classList.contains('on') || fab.classList.contains('sum') || dlg.open) return fab.classList.remove('min', 'away');
+    if (!fw) { if (fab.classList.contains('min')) return; fw = fab.offsetWidth; }
+    const cs = getComputedStyle(fab), R = innerWidth - parseFloat(cs.right), B = innerHeight - parseFloat(cs.bottom), hit = [], small = [];
+    for (const y of [B - 50, B - 27, B - 4]) { for (const x of [R - fw + 4, R - fw * .5, R - 60]) { const r = under(x, y); r && hit.push(r); } for (const x of [R - 48, R - 27, R - 6]) { const r = under(x, y); if (r) { hit.push(r); if (r.width < 110) small.push(r); } } }
+    fab.classList.toggle('min', hit.length > 0); fab.classList.toggle('away', small.length > 0);
+  };
+  soon = () => { if (!ct) ct = setTimeout(clear, 130); };
+  ['scroll', 'resize', 'click', 'transitionend'].forEach(n => addEventListener(n, soon, { passive: true }));
+  addEventListener('resize', () => { fw = 0; fab.classList.remove('min'); });
+  const field = e => e.matches && e.matches('input:not([type=radio]):not([type=checkbox]):not([type=color]):not([type=file]),textarea') && !dlg.contains(e);
+  document.addEventListener('focusin', e => { typing = field(e.target); upd(); }); document.addEventListener('focusout', () => { typing = false; setTimeout(upd, 120); });
+  upd();
 })();

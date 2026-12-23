@@ -152,8 +152,8 @@
     if (its.length) {
       const names = its.map(pl);
       const list2 = names.length > 1 ? names.slice(0, -1).join(', ') + ' и ' + names[names.length - 1] : names[0];
-      document.body.dataset.msg = `Здравствуйте, Архип! Посмотрел ваши работы. Больше всего понравилось оформление: ${list2}. ${typed ? `Название для примера: "${typed}". ` : ''}Хочу обсудить похожую подачу для своего дела.`;
-    } else if (document.body.dataset.msg && document.body.dataset.msg.startsWith('Здравствуйте, Архип! Посмотрел ваши работы.')) { if (msg0) document.body.dataset.msg = msg0; else delete document.body.dataset.msg; }
+      document.body.dataset.msg = `Здравствуйте, Архип! Пишу с вашего сайта. Больше всего понравилось оформление: ${list2}. ${typed ? `Название для примера: "${typed}". ` : ''}Хочу обсудить похожую подачу для своего дела.`;
+    } else if (document.body.dataset.msg && document.body.dataset.msg.startsWith('Здравствуйте, Архип! Пишу с вашего сайта. Больше всего')) { if (msg0) document.body.dataset.msg = msg0; else delete document.body.dataset.msg; }
     document.dispatchEvent(new Event('vr:msg'));
   }
 

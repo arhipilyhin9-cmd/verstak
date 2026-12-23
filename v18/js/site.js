@@ -35,7 +35,6 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     const lead = want && btns.find(b => b.dataset.ch === want);
     if (lead) { box.prepend(lead); lead.classList.add('first'); }
     else if (btns[0]) btns[0].classList.add('first');
-    if (firstCh === 'avito') box.closest('section')?.querySelector('.avito-note')?.removeAttribute('hidden');
   });
 
   // ---------- keep from on internal links ----------
@@ -82,22 +81,22 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     const caseMsg = document.body.dataset.msg;
     return caseMsg || base;
   };
+  // копирование с запасным способом: во встроенных браузерах приложений буфер бывает закрыт
+  const oldCopy = t => { const x = document.createElement('textarea'); x.value = t; x.readOnly = true; x.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px'; const at = document.activeElement; ($('dialog[open]') || document.body).append(x); x.select(); x.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} x.remove(); if (at && at.focus) at.focus({ preventScroll: true }); return ok; };
+  const copy = t => navigator.clipboard && isSecureContext ? navigator.clipboard.writeText(t).then(() => true, () => oldCopy(t)) : Promise.resolve(oldCopy(t));
   $$('[data-ch]').forEach(a => { const base = a.href; a.addEventListener('click', () => {
-    const t = msgFor(); if (!t) return;
-    if (a.dataset.ch === 'tg' || a.dataset.ch === 'wa') a.href = base + '?text=' + encodeURIComponent(t);
-    if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => say('Текст скопирован, вставьте его в чат'), () => {});
+    const t = msgFor(); if (!t) return; const own = a.dataset.ch === 'tg' || a.dataset.ch === 'wa';
+    if (own) a.href = base + '?text=' + encodeURIComponent(t);
+    copy(t).then(ok => { document.dispatchEvent(new CustomEvent('vr:sent', { detail: { ch: a.dataset.ch, ok } })); if (ok && !own && !a.closest('dialog')) say('Текст скопирован, вставьте его в чат'); });
   }); });
-  $$('[data-copy]').forEach(b => b.addEventListener('click', () => {
-    const t = msgFor();
-    if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => say('Текст скопирован'), () => say('Не получилось скопировать, выделите текст вручную'));
-  }));
+  $$('[data-copy]').forEach(b => b.addEventListener('click', () => { copy(msgFor()).then(ok => say(ok ? 'Текст скопирован' : 'Не получилось скопировать, выделите текст вручную')); }));
   const syncMsg = () => $$('[data-msg-out]').forEach(el => el.textContent = msgFor());
   document.addEventListener('vr:msg', () => syncMsg());
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-setmsg]'); if (!a) return;
     document.body.dataset.msg = a.dataset.setmsg; syncMsg();
-    if (navigator.clipboard) navigator.clipboard.writeText(a.dataset.setmsg).then(() => say('Текст скопирован, выберите, куда написать'), () => {});
   });
+  window.VR = { msg: msgFor, copy, set: t => { document.body.dataset.msg = t; syncMsg(); }, from: () => firstCh || (/(^|\.)avito\.ru$/.test((() => { try { return new URL(document.referrer).hostname; } catch (e) { return ''; } })()) ? 'avito' : '') };
 
   // ---------- hero: ruler + bench ----------
   const ruler = $('.ruler');
@@ -582,7 +581,7 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
       if (once.textContent !== o) { once.textContent = o; anim(once); }
       mrow.hidden = !m; if (m) { const mt = (picked.some(c => c.value === 'direct') ? 'от ' : '') + (mh > m ? fmt(m) + '-' + fmt(mh) : fmt(m)) + ' ₽'; if (mon.textContent !== mt) { mon.textContent = mt; anim(mon); } }
       pay.textContent = base.dataset.pay;
-      text = 'Здравствуйте! Посмотрел сайт Верстака. Хочу обсудить вариант: ' + lines.join(', ') + '. Предварительно ' + o + (m ? ' и ' + mon.textContent + ' в месяц' : '') + '.';
+      text = 'Здравствуйте, Архип! Хочу обсудить вариант с вашего сайта: ' + lines.map(x => x[0].toLowerCase() + x.slice(1)).join(', ') + '. Предварительно ' + o + (m ? ' и ' + mon.textContent + ' в месяц' : '') + '.';
     };
     box.addEventListener('change', e => {
       const t = e.target, find = v => $(`input[type=checkbox][value=${v}]`, box);
@@ -592,7 +591,7 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     }); calc();
     $('[data-cfg-go]', box)?.addEventListener('click', () => {
       document.body.dataset.msg = text; syncMsg();
-      if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => say('Вариант скопирован, выберите, куда написать'), () => {});
+      if (window.VR && VR.open) return VR.open();
       const t = $('#svyaz'); if (t) t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
     });
   });
