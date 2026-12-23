@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<script>(function(d){d.classList.add("js");try{var m=localStorage.getItem("vr-motion");if(m==="calm"||(m!=="full"&&matchMedia("(prefers-reduced-motion: reduce)").matches))d.classList.add("calm")}catch(e){}})(document.documentElement)</script>
+<script>(function(d){d.classList.add("js");try{var m=localStorage.getItem("vr-motion");if(m==="calm")d.classList.add("calm");else if(m!=="full"&&matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("calm","soft")}catch(e){}})(document.documentElement)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Сайт: мастерская памятников в Казани - заказ студии Верстак</title>
 <meta name="description" content="Формы из каталога мастерской показаны в объёме, а не на бумажном бланке. Заказ.">
@@ -65,10 +65,10 @@
 <section class="dark final" id="svyaz" aria-labelledby="svyaz-h"><div class="wrap">
 <div class="fin-grid"><div class="fin-l"><h2 id="svyaz-h">Начнём с одной фотографии?</h2>
 <p class="muted">Пришлите работу, которую вы сами хотели бы показать покупателю первой. Я бесплатно покажу, как она может выглядеть на вашем сайте.</p></div>
-<div class="fin-r"><div class="ch"></div><div class="fin-liked" data-liked hidden></div>
-<p class="fin-k">Текст сообщения</p>
-<div class="copybox"><div class="bubble" data-msg-out></div><button class="btn btn-line" type="button" data-copy>Скопировать текст</button></div>
-<p class="muted fin-note">Скопируйте текст и отправьте его в переписку, где вы получили ссылку на этот сайт. Отвечу там же.</p></div></div>
+<div class="fin-r"><div class="fin-liked" data-liked hidden></div>
+<p class="fin-k">Сообщение уже готово, осталось отправить</p>
+<div class="copybox"><div class="bubble" data-msg-out></div></div>
+<div class="ch"><a class="btn btn-main" data-ch="vk" href="https://vk.me/id1130461709" target="_blank" rel="noopener"><span>Написать в VK</span><span class="ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h9.5M8.5 3.5 13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a><a class="btn btn-line" data-ch="tg" href="https://t.me/lonelinesxs" target="_blank" rel="noopener">Telegram</a><a class="btn btn-line" data-ch="wa" href="https://wa.me/84775370548" target="_blank" rel="noopener">WhatsApp</a></div><p class="muted fin-note">В Telegram и WhatsApp текст подставится сам. Для VK он скопируется, останется вставить. <button class="link fin-copy" type="button" data-copy>Скопировать текст</button></p></div></div>
 </div>
 <footer class="foot"><div class="wrap"><div class="row">
 <div class="foot-about">Верстак, студия сайтов для мастерских и магазинов. Архип, основатель. Работаем удалённо с предпринимателями по всей России.</div>

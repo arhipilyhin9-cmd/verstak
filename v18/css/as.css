@@ -217,3 +217,27 @@ input.gi-name:focus::placeholder{opacity:.4}
 .bright[data-look="3"] .fs.pc::before{inset:0 0 0 40%;background:linear-gradient(90deg,#1537d6,rgba(21,55,214,.72) 34%,transparent 66%)}
 [data-look="2"] .fs.mob .fs-j .fe{font-size:11.6cqw}
 [data-look="2"].empty .fs.mob .fs-e{height:50cqw}
+
+/* движение по странице */
+.mo{opacity:0}
+.hw{display:inline-block;overflow:hidden;vertical-align:top;padding:.12em .04em .16em 0;margin:-.12em -.04em -.16em 0}
+.hw>span{display:inline-block;transform-origin:0 100%}
+.steps li{position:relative}
+.steps li::after{content:"";position:absolute;left:0;top:-1.5px;width:100%;height:2px;background:var(--signal);transform-origin:0 50%}
+.st-w li::after{transform:scaleX(0)}
+.st-w li>*,.st-w li::before{opacity:0;transform:translateY(-14px)}
+.st-w.go li::after{transform:none;transition:transform .6s cubic-bezier(.4,0,.2,1) calc(var(--n)*.42s)}
+.st-w.go li>*,.st-w.go li::before{opacity:1;transform:none;transition:opacity .5s calc(var(--n)*.42s + .12s),transform .6s cubic-bezier(.2,.85,.25,1) calc(var(--n)*.42s + .12s)}
+.steps li{--n:0}.steps li:nth-child(2){--n:1}.steps li:nth-child(3){--n:2}.steps li:nth-child(4){--n:3}
+.faq summary::after{content:"";width:16px;height:16px;right:6px;top:50%;margin-top:-8px;background:linear-gradient(currentColor 0 0) center/16px 1.8px no-repeat,linear-gradient(currentColor 0 0) center/1.8px 16px no-repeat;transition:transform .35s cubic-bezier(.3,.8,.3,1)}
+.faq details[open] summary::after{content:"";transform:rotate(45deg)}.faq details.cl summary::after{transform:none}
+/* кнопка анимации видна, только если система просит меньше движения */
+.as-mo{display:none}.soft .as-mo{display:inline-flex;background:var(--cream);color:var(--on-cream)}
+@media (max-width:1000px){.soft .as-r{height:calc(min(134vw,660px) + 54px)}.soft .as-st,.soft .as-tags{bottom:54px}}
+/* контакты */
+.fin-r .ch{margin-top:18px}.fin-r .ch .btn{min-width:0}
+.fin-copy{appearance:none;border:0;background-color:transparent;font:inherit;color:var(--ink);padding:0;cursor:pointer;font-weight:600}
+@media (max-width:480px){.fin-r .ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fin-r .ch .btn:first-child{grid-column:1/-1;justify-content:space-between}}
+.steps{padding:0;margin-left:0}
+.gs .gs-tag{top:-13px;left:18px;box-shadow:0 0 0 1px var(--line-2),0 8px 18px -8px #000}
+.fin-grid{padding-bottom:40px}

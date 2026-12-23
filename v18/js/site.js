@@ -82,10 +82,11 @@ const TOYS_SRC = document.currentScript && document.currentScript.src;
     const caseMsg = document.body.dataset.msg;
     return caseMsg || base;
   };
-  $$('[data-ch]').forEach(a => a.addEventListener('click', () => {
-    const t = msgFor();
-    if (t && navigator.clipboard) navigator.clipboard.writeText(t).then(() => say('Текст скопирован, вставьте его в чат'), () => {});
-  }));
+  $$('[data-ch]').forEach(a => { const base = a.href; a.addEventListener('click', () => {
+    const t = msgFor(); if (!t) return;
+    if (a.dataset.ch === 'tg' || a.dataset.ch === 'wa') a.href = base + '?text=' + encodeURIComponent(t);
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => say('Текст скопирован, вставьте его в чат'), () => {});
+  }); });
   $$('[data-copy]').forEach(b => b.addEventListener('click', () => {
     const t = msgFor();
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => say('Текст скопирован'), () => say('Не получилось скопировать, выделите текст вручную'));
