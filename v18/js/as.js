@@ -2,14 +2,41 @@
 (() => {
   const $ = (s, e) => e.querySelector(s), $$ = (s, e) => [...e.querySelectorAll(s)], calm = () => document.documentElement.classList.contains('calm');
   document.querySelectorAll('[data-fit]').forEach(f => {
-    const file = $('[data-fit-file]', f), go = $('[data-fit-go]', f), inp = $$('[data-fit-in]', f), up = $('.up span', f), looks = $$('[data-look-b]', f), LN = { 1: 'тёмный', 2: 'светлый', 3: 'яркий' }; let url = '', own = false;
-    const val = k => $(`[data-fit-in=${k}]`, f).value.trim();
-    const set = () => { $$('[data-fit-name]', f).forEach(e => { e.textContent = val('name') || 'Ваше название'; }); $$('[data-fit-job]', f).forEach(e => { e.textContent = val('job') || $('[data-fit-in=job]', f).placeholder; }); };
+    const file = $('[data-fit-file]', f), go = $('[data-fit-go]', f), inp = { name: $('[data-fit-in=name]', f), job: $('[data-fit-in=job]', f) }, eds = $$('[data-fit-ed]', f), up = $('.up span', f), looks = $$('[data-look-b]', f), kinds = $$('[data-fit-k]', f), imgs = $$('[data-fit-img]', f), tip = $('[data-fit-tip]', f), LN = { 1: 'тёмный', 2: 'светлый', 3: 'яркий' };
+    // пока человек сам не назвал своё дело, над его фотографией стоит нейтральное "Ваше дело", а не подпись от примера
+    const demo = { name: 'Ваше название', job: inp.job.placeholder }; let url = '', chosen = false;
+    const val = k => inp[k].value.trim();
     const fade = (e, a, d) => { if (!calm() && e.animate) e.animate([{ opacity: a }, { opacity: 1 }], { duration: d }); };
-    inp.forEach(i => i.addEventListener('input', set));
-    file.addEventListener('change', () => { const x = file.files[0]; if (!x) return; const u = URL.createObjectURL(x), t = new Image(); t.onload = () => { $$('[data-fit-img]', f).forEach(i => { i.src = u; fade(i, 0, 500); }); if (url) URL.revokeObjectURL(url); url = u; own = true; up.textContent = 'Выбрать другое фото'; }; t.onerror = () => { URL.revokeObjectURL(u); up.textContent = 'Это фото не открылось, попробуйте JPG или PNG'; }; t.src = u; });
-    looks.forEach(b => b.addEventListener('click', () => { f.dataset.look = b.dataset.lookB; looks.forEach(x => x.setAttribute('aria-pressed', x === b)); $$('.fs', f).forEach(s => fade(s, .3, 320)); }));
-    go.addEventListener('click', () => { const n = val('name'), j = val('job'); go.dataset.setmsg = `Здравствуйте, Архип! ${n ? `Меня интересует сайт для "${n}"` : 'Меня интересует сайт'}${j ? `, занимаемся: ${j.replace(/^./, c => c.toLowerCase())}` : ''}. Понравился ${LN[f.dataset.look]} стиль. Хочу бесплатный пример на своих фотографиях, фото пришлю следующим сообщением.`; });
+    // заголовок на макете: высота по тексту, длинное слово уменьшается, а не рвётся
+    const pen = document.createElement('canvas').getContext('2d');
+    const fit = () => eds.forEach(e => {
+      if (!e.clientWidth) return; e.style.fontSize = ''; const job = e.dataset.fitEd === 'job', cs = getComputedStyle(e); let t = e.value || e.placeholder; if (cs.textTransform === 'uppercase') t = t.toUpperCase();
+      const z0 = parseFloat(cs.fontSize), ls = parseFloat(cs.letterSpacing) || 0; pen.font = `${cs.fontWeight} ${z0}px ${cs.fontFamily}`;
+      const parts = job ? t.split(/[ \n]+/) : [t], w = Math.max(...parts.map(x => pen.measureText(x).width + ls * x.length)) + 3; let z = Math.min(z0, z0 * e.clientWidth / w), n = 12;
+      if (z < z0) e.style.fontSize = z + 'px'; if (!job) return;
+      const max = e.closest('.fs').clientHeight * (f.dataset.look === '2' && e.closest('.mob') ? .22 : .4), tall = () => { const v = e.value; if (!v) e.value = e.placeholder; e.style.height = '0'; const h = e.scrollHeight; e.value = v; return h; };
+      let h = tall(); while (h > max && n--) { z *= .92; e.style.fontSize = z + 'px'; h = tall(); } e.style.height = h + 'px';
+    });
+    // шрифт стиля догружается позже текста, поэтому после загрузки размер считается ещё раз
+    const fresh = () => { fit(); const e = eds.find(x => x.dataset.fitEd === 'job' && x.clientWidth); if (e && document.fonts && document.fonts.load) { const cs = getComputedStyle(e); document.fonts.load(`${cs.fontWeight} 40px ${cs.fontFamily}`, 'Яё Ag').then(fit, () => {}); } };
+    const say = () => { if (url && val('name') && val('job')) tip.textContent = 'Готово. Выберите стиль и отправьте этот вариант Архипу'; else if (url) tip.textContent = 'Фото встало. Теперь нажмите на текст и впишите своё'; else tip.textContent = 'Нажмите на название или заголовок и впишите своё'; tip.classList.toggle('on', !!url); };
+    const set = from => { eds.forEach(e => { const k = e.dataset.fitEd; e.placeholder = demo[k]; if (e !== from) e.value = inp[k].value; }); fit(); say(); };
+    Object.values(inp).forEach(i => i.addEventListener('input', () => set()));
+    eds.forEach(e => {
+      const k = e.dataset.fitEd;
+      e.addEventListener('input', () => { if (/\n/.test(e.value)) e.value = e.value.replace(/\s*\n\s*/g, ' '); inp[k].value = e.value; set(e); });
+      e.addEventListener('keydown', x => { if (x.key === 'Enter') { x.preventDefault(); e.blur(); } });
+      e.addEventListener('blur', () => { inp[k].value = val(k).replace(/\s+/g, ' '); set(); });
+    });
+    const kind = b => { kinds.forEach(x => x.setAttribute('aria-pressed', x === b)); const own = b.dataset.fitK === 'other'; demo.job = own ? 'Ваше дело' : b.dataset.job; inp.job.placeholder = own ? 'Например, тапочки ручной работы' : b.dataset.job; if (!url) { f.classList.toggle('empty', own); if (!own) imgs.forEach(i => { i.src = b.dataset.src; fade(i, .2, 420); }); } set(); };
+    kinds.forEach(b => b.addEventListener('click', () => { chosen = true; kind(b); }));
+    // светлое фото затемняем сильнее, чтобы текст читался
+    const light = im => { try { const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]; return s / 576 > 118; } catch (e) { return true; } };
+    file.addEventListener('change', () => { const x = file.files[0]; if (!x) return; const u = URL.createObjectURL(x), t = new Image(); t.onload = () => { f.classList.remove('empty'); f.classList.toggle('bright', light(t)); imgs.forEach(i => { i.src = u; fade(i, 0, 500); }); if (url) URL.revokeObjectURL(url); url = u; up.textContent = 'Выбрать другое фото'; if (!chosen) { const o = kinds.find(b => b.dataset.fitK === 'other'); if (o) kind(o); } set(); }; t.onerror = () => { URL.revokeObjectURL(u); up.textContent = 'Это фото не открылось, попробуйте JPG или PNG'; }; t.src = u; });
+    $$('[data-fit-pick]', f).forEach(b => b.addEventListener('click', () => file.click()));
+    looks.forEach(b => b.addEventListener('click', () => { f.dataset.look = b.dataset.lookB; looks.forEach(x => x.setAttribute('aria-pressed', x === b)); $$('.fs', f).forEach(s => fade(s, .3, 320)); fresh(); }));
+    go.addEventListener('click', () => { const n = val('name'), j = val('job') || (chosen && demo.job !== 'Ваше дело' ? demo.job : ''); go.dataset.setmsg = `Здравствуйте, Архип! ${n ? `Меня интересует сайт для "${n}"` : 'Меня интересует сайт'}${j ? `, занимаемся: ${j.replace(/^./, c => c.toLowerCase())}` : ''}. Понравился ${LN[f.dataset.look]} стиль. Хочу бесплатный пример на своих фотографиях, фото пришлю следующим сообщением.`.replace(/\u00a0/g, ' '); });
+    addEventListener('resize', fit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); fit();
   });
   const m = document.querySelector('.mnu'); if (m) { document.addEventListener('click', e => { if (m.open && (!m.contains(e.target) || e.target.closest('a'))) m.open = false; }); document.addEventListener('keydown', e => { if (e.key === 'Escape') m.open = false; }); }
 })();
