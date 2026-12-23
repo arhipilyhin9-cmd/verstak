@@ -32,43 +32,45 @@
   const cache = {};
   const load = src => cache[src] || (cache[src] = new Promise(ok => { const i = new Image(); i.decoding = 'async'; i.onload = () => (i.decode ? i.decode() : Promise.resolve()).then(ok, ok); i.onerror = ok; i.src = base + src; }));
   const P = (s, f, v) => `_parts/${s}/${f}-${v}.webp`;
-  let view = mob() ? 'm' : 'd', k = 1, cur = null, old = null, idx = 0, raf = 0, last = 0;
+  let warm = false, view = mob() ? 'm' : 'd', k = 1, cur = null, old = null, idx = 0, raf = 0, last = 0;
   // e - насколько разобран (0..1), a - поза (0 прямо, 1 изометрия), всё живёт в одном цикле кадров
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 }, spin = { x: 0, z: 0, tx: 0, tz: 0 };
 
+  // Размеры деталей считаются через --k: слой рисуется сразу в том размере, в каком виден, это в три раза легче для видеокарты
+  const K = n => `calc(var(--k)*${n}px)`;
   class Site {
     constructor(i, v) {
-      const w = W[i], g = w[v], [NW, NH] = NAT[v]; this.i = i; this.v = v; this.g = g; this.t = 0; this.e = 1; this.a = 1; this.o = 0; this.pan = 0; this.flat = 0; this.up = 0; this.th = [];
+      const w = W[i], g = w[v], [NW, NH] = NAT[v], desk = v === 'd'; this.i = i; this.v = v; this.g = g; this.e = 1; this.a = 1; this.o = 0; this.pan = 0; this.flat = 0; this.up = 0;
       const box = this.el = document.createElement('div'); box.className = 'as-box'; box.style.opacity = 0;
-      const el = this.sc = document.createElement('div'); el.className = 'as-s as-' + v; el.style.cssText = `width:${NW}px;height:${NH}px`; box.append(el);
-      const at = base + P(w.slug, 'parts', v), R = v === 'd' ? 18 : 38, pos = q => `width:${q[2]}px;height:${q[3]}px;left:${q[0]}px;top:${q[1]}px`, rad = q => { const l = q[0] <= 1, r = q[0] + q[2] >= NW - 1, t = q[1] <= 1, b = q[1] + q[3] >= NH - 1; return `;border-radius:${[t && l, t && r, b && r, b && l].map(x => x ? R + 'px' : '0').join(' ')}`; };
+      const el = this.sc = document.createElement('div'); el.className = 'as-s as-' + v; el.style.cssText = `width:${K(NW)};height:${K(NH)}`; box.append(el);
+      const R = desk ? 18 : 38, pos = q => `width:${K(q[2])};height:${K(q[3])};left:${K(q[0])};top:${K(q[1])}`, rad = q => { const l = q[0] <= 1, r = q[0] + q[2] >= NW - 1, t = q[1] <= 1, b = q[1] + q[3] >= NH - 1; return [t && l, t && r, b && r, b && l].map(x => x ? K(R) : '0').join(' '); };
+      const ar = g.p.map(q => q[2] * q[3]), cut = [...ar].sort((x, y) => y - x)[Math.min(ar.length - 1, desk ? 6 : 3)], big = ar.map(x => x >= cut), at = base + P(w.slug, 'parts', v);
       el.innerHTML = `<div class="as-slab"></div><div class="as-base" style="background-image:url(${base + P(w.slug, 'base', v)})"></div>` +
-        g.p.map(q => `<i class="as-sh" style="${pos(q)}"></i>`).join('') +
-        g.p.map(q => `<div class="as-p" style="${pos(q)};background-image:url(${at});background-size:${g.a[0]}px ${g.a[1]}px;background-position:-${q[4]}px -${q[5]}px${rad(q)}"></div>`).join('') +
-        `<div class="as-full"><img alt="" src="${base + P(w.slug, 'full', v)}" width="${NW}" height="${g.f}"></div>` + (v === 'd' ? `<div class="as-ph"><img alt="" src="${base + P(w.slug, 'full', 'm')}" width="390" height="${w.m.f}"></div>` : '');
-      this.ps = $$('.as-p', el); this.sh = $$('.as-sh', el); this.full = $('.as-full', el); this.img = $('img', this.full); this.ph = $('.as-ph', el); this.phi = this.ph && $('img', this.ph);
+        g.p.map((q, j) => big[j] ? `<i class="as-sh" style="${pos(q)}"></i>` : '').join('') +
+        g.p.map(q => `<div class="as-p" style="${pos(q)};border-radius:${rad(q)};--s:#${q[7]};background-image:url(${at});background-size:${K(g.a[0])} ${K(g.a[1])};background-position:${K(-q[4])} ${K(-q[5])}"></div>`).join('') +
+        `<div class="as-full"><img alt="" src="${base + P(w.slug, 'full', v)}" width="${NW}" height="${g.f}"></div>` + (desk ? `<div class="as-ph"><img alt="" src="${base + P(w.slug, 'full', 'm')}" width="390" height="${w.m.f}"></div>` : '');
+      this.ps = $$('.as-p', el); { const S = $$('.as-sh', el); let n = 0; this.sh = big.map(x => x ? S[n++] : null); } this.full = $('.as-full', el); this.img = $('img', this.full); this.ph = $('.as-ph', el); this.phi = this.ph && $('img', this.ph);
       // порядок посадки: снизу вверх по уровням, внутри уровня слева направо
-      const ord = g.p.map((q, j) => [q[6] * 10000 + q[1] + q[0] * .4, j]).sort((a, b) => a[0] - b[0]); this.d = []; ord.forEach(([, j], n) => { this.d[j] = n / Math.max(1, ord.length - 1); });
+      const ord = g.p.map((q, j) => [q[6] * 10000 + q[1] + q[0] * .4, j]).sort((x, y) => x[0] - y[0]); this.d = []; ord.forEach(([, j], n) => { this.d[j] = n / Math.max(1, ord.length - 1); });
       stage.prepend(box);
     }
     ready() { const s = W[this.i].slug; return Promise.all([load(P(s, 'base', this.v)), load(P(s, 'parts', this.v))]); }
     draw() {
       const { g, v } = this, L = LV[v], [NW, NH] = NAT[v], a = this.a, desk = v === 'd';
       const rx = (desk ? 55 : 56) * a + spin.x * a - mouse.y * (desk ? 3.2 : 0) * (1 - a), rz = (desk ? -36 : -38) * a + spin.z * a, ry = mouse.x * (desk ? 5 : 0) * (1 - a) + mouse.x * 3 * a;
-      const s = k * mix(1, desk ? .9 : .87, a), dx = (desk ? -10 : -4) * a * k, dy = (desk ? 165 : 48) * a * k + this.up;
+      const s = mix(1, desk ? .9 : .87, a), dx = (desk ? -10 : -4) * a * k, dy = (desk ? 165 : 48) * a * k + this.up;
       this.sc.style.transform = `translate(-50%,-50%) perspective(${desk ? 3400 : 1500}px) translate3d(${dx}px,${dy}px,0) scale(${s}) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)`;
       this.el.style.opacity = this.o;
       for (let j = 0; j < g.p.length; j++) {
-        const q = g.p[j], dl = this.d[j] * .5, t = clamp((this.e * 1.5 - dl)), ez = this.fall ? Math.abs(1 - back(1 - t)) * (t < .999 ? 1 : 1) : io3(t);
-        const z = L[q[6]] * ez + (this.lift ? this.lift[j] || 0 : 0), dr = this.drop ? this.drop[j] : 0;
-        const cx = (q[0] + q[2] / 2 - NW / 2) * .05 * ez, cy = (q[1] + q[3] / 2 - NH / 2) * .05 * ez;
-        this.ps[j].style.transform = `translate3d(${cx}px,${cy}px,${z + dr * 420 + .5}px)`; this.ps[j].style.opacity = dr > .002 ? 1 - dr : ""; const th = Math.round(clamp(z / 60) * 20) / 20; if (this.th[j] !== th) { this.th[j] = th; this.ps[j].style.setProperty('--th', th); }
-        const sz = Math.max(0, z) / L[4];
-        this.sh[j].style.transform = `translate3d(${cx - sz * (desk ? 70 : 26)}px,${cy + sz * (desk ? 60 : 24)}px,.3px)`; this.sh[j].style.opacity = clamp(sz * 3) * (1 - dr) * (1 - sz * .5);
+        const q = g.p[j], dl = this.d[j] * .5, t = clamp((this.e * 1.5 - dl)), ez = this.fall ? Math.abs(1 - back(1 - t)) : io3(t), z = L[q[6]] * ez, dr = this.drop ? this.drop[j] : 0;
+        const cx = (q[0] + q[2] / 2 - NW / 2) * .05 * ez * k, cy = (q[1] + q[3] / 2 - NH / 2) * .05 * ez * k;
+        this.ps[j].style.transform = `translate3d(${cx}px,${cy}px,${(z + dr * 420) * k + .5}px)`; this.ps[j].style.opacity = dr > .002 ? 1 - dr : '';
+        if (!this.sh[j]) continue; const sz = Math.max(0, z) / L[4];
+        this.sh[j].style.transform = `translate3d(${cx - sz * (desk ? 70 : 26) * k}px,${cy + sz * (desk ? 60 : 24) * k}px,.3px)`; this.sh[j].style.opacity = clamp(sz * 3) * (1 - dr) * (1 - sz * .5);
       }
       this.full.style.opacity = this.flat; this.full.style.visibility = this.flat > 0 ? 'visible' : 'hidden';
-      this.img.style.transform = `translate3d(0,${-this.pan}px,0)`;
-      if (this.ph) { const q = this.pp || 0; this.ph.style.opacity = clamp(q * 1.6); this.ph.style.visibility = q > .001 ? 'visible' : 'hidden'; this.ph.style.transform = `translate3d(${(1 - q) * -160}px,${(1 - q) * 220}px,${60 + (1 - q) * 380}px) rotateZ(${(1 - q) * -9}deg)`; const mx = Math.max(0, W[this.i].m.f - 800); this.phi.style.transform = `translate3d(0,${-Math.min(mx, this.pan * .62)}px,0)`; }
+      this.img.style.transform = `translate3d(0,${-this.pan * k}px,0)`;
+      if (this.ph) { const q = this.pp || 0; this.ph.style.opacity = clamp(q * 1.6); this.ph.style.visibility = q > .001 ? 'visible' : 'hidden'; this.ph.style.transform = `translate3d(${(1 - q) * -160 * k}px,${(1 - q) * 220 * k}px,${(60 + (1 - q) * 380) * k}px) rotateZ(${(1 - q) * -9}deg)`; const mx = Math.max(0, W[this.i].m.f - 800); this.phi.style.transform = `translate3d(0,${-Math.min(mx, this.pan * .62) * k * .62}px,0)`; }
     }
     kill() { this.el.remove(); }
   }
@@ -134,7 +136,7 @@
         run(first ? 700 : 420, x => { n.o = x; n.up = (1 - out4(x)) * 90 * k; });
         run(D, x => { for (let j = 0; j < N; j++) n.drop[j] = 1 - out4(clamp((x - n.d[j] * .55) / .45)); }, () => { n.drop = null; later(first ? 520 : 260, () => land(n, first ? 1350 : 1150, () => rest(n))); });
       } else { run(220, x => { n.o = x; }); land(n, 760, () => rest(n)); }
-      const nx = W[(i + 1) % W.length].slug; setTimeout(() => { load(P(nx, 'base', view)); load(P(nx, 'parts', view)); }, 1500);
+      if (!warm) { warm = true; const v = view, q = W.map(w => w.slug); setTimeout(async () => { for (const s of [...q.slice(i + 1), ...q.slice(0, i)]) { await load(P(s, 'base', v)); await load(P(s, 'parts', v)); } }, first ? 2600 : 1200); }
     });
   }
 
